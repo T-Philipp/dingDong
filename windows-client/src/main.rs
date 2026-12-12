@@ -16,7 +16,7 @@ use std::mem::{size_of, zeroed};
 use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::time::SystemTime;
 
 const GONG_MP3: &[u8] = include_bytes!("../../pico/audio/gong.mp3");
@@ -55,6 +55,7 @@ const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
 static NTP_OFFSET: AtomicI64 = AtomicI64::new(0);
 static LOG_PATH: OnceLock<PathBuf> = OnceLock::new();
+static GDIP_OK: AtomicBool = AtomicBool::new(false);
 
 #[derive(Clone, Copy, PartialEq)]
 enum Phase {
@@ -72,7 +73,6 @@ enum Action {
 struct Fonts {
     small: HFONT,
     body: HFONT,
-    body_b: HFONT,
     big: HFONT,
 }
 
@@ -213,6 +213,9 @@ fn main() {
             return;
         }
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        let gdip_in = GdiplusStartupInput { GdiplusVersion: 1, DebugEventCallback: null(), SuppressBackgroundThread: 0, SuppressExternalCodecs: 0 };
+        let mut gdip_token = 0usize;
+        GDIP_OK.store(GdiplusStartup(&mut gdip_token, &gdip_in, null_mut()) == 0, Ordering::Relaxed);
 
         let data_dir = PathBuf::from(std::env::var("APPDATA").unwrap_or_else(|_| ".".into())).join("dingDong");
         let _ = std::fs::create_dir_all(&data_dir);
@@ -1124,7 +1127,7 @@ unsafe fn make_fonts(dpi: u32) -> Fonts {
     let f = |px: i32, weight: i32, face: &str| {
         CreateFontW(-(px * dpi as i32 / 96), 0, 0, 0, weight, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, w(face).as_ptr())
     };
-    Fonts { small: f(12, 400, &text), body: f(14, 400, &text), body_b: f(14, 600, &text), big: f(40, 600, &display) }
+    Fonts { small: f(12, 400, &text), body: f(14, 400, &text), big: f(40, 400, &display) }
 }
 
 /// Erste installierte Schrift aus der Liste (Segoe UI Variable gibt es erst ab Windows 11).
@@ -1161,12 +1164,48 @@ unsafe fn fill(dc: HDC, r: RECT, color: u32) {
     DeleteObject(b);
 }
 
+fn argb(c: u32) -> u32 {
+    0xFF00_0000 | (c & 0xFF) << 16 | (c & 0xFF00) | (c >> 16 & 0xFF)
+}
+
+/// Gefülltes, kantengeglättetes Rechteck mit runden Ecken (`radius` = Eckenradius)
+/// oder Kreis. Ohne GDI+ fällt es auf ungeglättetes GDI zurück.
 unsafe fn shape(dc: HDC, r: RECT, color: u32, radius: i32, round: bool) {
+    let (w, h) = (r.right - r.left, r.bottom - r.top);
+    if w <= 0 || h <= 0 {
+        return;
+    }
+    if GDIP_OK.load(Ordering::Relaxed) {
+        let mut g: GpHandle = null_mut();
+        if GdipCreateFromHDC(dc, &mut g) == 0 {
+            GdipSetSmoothingMode(g, SMOOTHING_ANTIALIAS);
+            GdipSetPixelOffsetMode(g, PIXEL_OFFSET_HALF);
+            let mut b: GpHandle = null_mut();
+            GdipCreateSolidFill(argb(color), &mut b);
+            if round {
+                let d = (radius * 2).min(w).min(h).max(1);
+                let mut p: GpHandle = null_mut();
+                GdipCreatePath(0, &mut p);
+                GdipAddPathArcI(p, r.left, r.top, d, d, 180.0, 90.0);
+                GdipAddPathArcI(p, r.right - d, r.top, d, d, 270.0, 90.0);
+                GdipAddPathArcI(p, r.right - d, r.bottom - d, d, d, 0.0, 90.0);
+                GdipAddPathArcI(p, r.left, r.bottom - d, d, d, 90.0, 90.0);
+                GdipClosePathFigure(p);
+                GdipFillPath(g, b, p);
+                GdipDeletePath(p);
+            } else {
+                GdipFillEllipseI(g, b, r.left, r.top, w, h);
+            }
+            GdipDeleteBrush(b);
+            GdipDeleteGraphics(g);
+            return;
+        }
+    }
     let b = CreateSolidBrush(color);
     let ob = SelectObject(dc, b);
     let op = SelectObject(dc, GetStockObject(NULL_PEN));
     if round {
-        RoundRect(dc, r.left, r.top, r.right + 1, r.bottom + 1, radius, radius);
+        RoundRect(dc, r.left, r.top, r.right + 1, r.bottom + 1, radius * 2, radius * 2);
     } else {
         Ellipse(dc, r.left, r.top, r.right + 1, r.bottom + 1);
     }
@@ -1204,7 +1243,10 @@ unsafe fn paint(a: &App, hdc: HDC, h: HWND) {
         let urgent = a.phase == Phase::Warn && !a.acked && rem <= URGENT;
         let header = if a.test { "dingDong · Testlauf ohne Gong".to_string() } else { format!("dingDong · Gong um {}", fmt_hm(a.gong_at)) };
         let row = |top: i32, bottom: i32| RECT { left: pad, top: sc(a, top), right: wd - pad, bottom: sc(a, bottom) };
-        text(dc, &header, row(12, 32), a.fonts.small, c.text2, DT_SINGLELINE | DT_END_ELLIPSIS);
+        let ico = sc(a, 16);
+        DrawIconEx(dc, pad, sc(a, 14), a.icon, ico, ico, 0, null_mut(), DI_NORMAL);
+        let hr = RECT { left: pad + ico + sc(a, 8), top: sc(a, 12), right: wd - pad, bottom: sc(a, 32) };
+        text(dc, &header, hr, a.fonts.small, c.text2, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
 
         let (big, big_color) = match a.phase {
             Phase::Warn => (fmt_countdown(rem), if urgent { c.warn } else { c.text }),
@@ -1212,7 +1254,7 @@ unsafe fn paint(a: &App, hdc: HDC, h: HWND) {
             Phase::Done => (a.done_title.clone(), if a.done_err { c.warn } else { c.text }),
             Phase::Idle => (String::new(), c.text),
         };
-        text(dc, &big, row(30, 86), a.fonts.big, big_color, DT_SINGLELINE | DT_END_ELLIPSIS);
+        text(dc, &big, row(34, 88), a.fonts.big, big_color, DT_SINGLELINE | DT_END_ELLIPSIS);
 
         let (msg, msg_color) = match a.phase {
             Phase::Warn if a.acked => ("Regler ist oben. Gleich geht es los.".to_string(), c.text2),
@@ -1222,26 +1264,26 @@ unsafe fn paint(a: &App, hdc: HDC, h: HWND) {
             Phase::Done => (a.done_msg.clone(), c.text2),
             Phase::Idle => (String::new(), c.text2),
         };
-        text(dc, &msg, row(88, 130), a.fonts.body, msg_color, DT_WORDBREAK | DT_END_ELLIPSIS);
+        text(dc, &msg, row(90, 130), a.fonts.body, msg_color, DT_WORDBREAK | DT_END_ELLIPSIS);
 
         if a.phase == Phase::Warn {
             let total = if a.test { TEST_LEAD } else { a.settings.lead_min.max(1) as i64 * 60 * TPS };
             let bar = RECT { left: pad, top: sc(a, 136), right: wd - pad, bottom: sc(a, 136) + sc(a, 4).max(3) };
-            shape(dc, bar, c.track, sc(a, 4), true);
+            shape(dc, bar, c.track, sc(a, 2), true);
             let fw = ((bar.right - bar.left) as f64 * (rem as f64 / total as f64).clamp(0.0, 1.0)) as i32;
             if fw > 0 {
-                shape(dc, RECT { right: bar.left + fw, ..bar }, if urgent { c.warn } else { c.accent }, sc(a, 4), true);
+                shape(dc, RECT { right: bar.left + fw, ..bar }, if urgent { c.warn } else { c.accent }, sc(a, 2), true);
             }
         }
 
         for (r, id, label, primary) in button_rects(a) {
             let hov = a.hover == id;
             let (bg, fg, font) = if primary {
-                (if hov { c.accent_hover } else { c.accent }, c.on_accent, a.fonts.body_b)
+                (if hov { c.accent_hover } else { c.accent }, c.on_accent, a.fonts.body)
             } else {
                 (if hov { c.btn_hover } else { c.btn }, c.text, a.fonts.body)
             };
-            shape(dc, r, bg, sc(a, 8), true);
+            shape(dc, r, bg, sc(a, 4), true);
             text(dc, label, r, font, fg, DT_SINGLELINE | DT_CENTER | DT_VCENTER);
         }
     }

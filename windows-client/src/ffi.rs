@@ -260,6 +260,7 @@ unsafe extern "system" {
     pub fn GetDpiForSystem() -> u32;
     pub fn SetProcessDpiAwarenessContext(ctx: HANDLE) -> BOOL;
     pub fn TrackMouseEvent(t: *mut TRACKMOUSEEVENT) -> BOOL;
+    pub fn DrawIconEx(dc: HDC, x: i32, y: i32, icon: HICON, cx: i32, cy: i32, step: u32, brush: HBRUSH, flags: u32) -> BOOL;
 }
 
 #[link(name = "gdi32")]
@@ -332,6 +333,38 @@ unsafe extern "system" {
     pub fn WinHttpCloseHandle(h: HINTERNET) -> BOOL;
 }
 
+// GDI+ (gdiplus.dll, seit Windows XP Bestandteil von Windows) – nur für geglättete Formen
+pub type GpHandle = *mut c_void;
+
+#[repr(C)]
+pub struct GdiplusStartupInput {
+    pub GdiplusVersion: u32,
+    pub DebugEventCallback: *const c_void,
+    pub SuppressBackgroundThread: BOOL,
+    pub SuppressExternalCodecs: BOOL,
+}
+
+pub const SMOOTHING_ANTIALIAS: i32 = 4;
+pub const PIXEL_OFFSET_HALF: i32 = 4;
+pub const DI_NORMAL: u32 = 3;
+
+#[link(name = "gdiplus")]
+unsafe extern "system" {
+    pub fn GdiplusStartup(token: *mut usize, input: *const GdiplusStartupInput, output: *mut c_void) -> i32;
+    pub fn GdipCreateFromHDC(dc: HDC, g: *mut GpHandle) -> i32;
+    pub fn GdipDeleteGraphics(g: GpHandle) -> i32;
+    pub fn GdipSetSmoothingMode(g: GpHandle, mode: i32) -> i32;
+    pub fn GdipSetPixelOffsetMode(g: GpHandle, mode: i32) -> i32;
+    pub fn GdipCreateSolidFill(argb: u32, brush: *mut GpHandle) -> i32;
+    pub fn GdipDeleteBrush(brush: GpHandle) -> i32;
+    pub fn GdipFillEllipseI(g: GpHandle, brush: GpHandle, x: i32, y: i32, w: i32, h: i32) -> i32;
+    pub fn GdipCreatePath(fill_mode: i32, path: *mut GpHandle) -> i32;
+    pub fn GdipDeletePath(path: GpHandle) -> i32;
+    pub fn GdipAddPathArcI(path: GpHandle, x: i32, y: i32, w: i32, h: i32, start: f32, sweep: f32) -> i32;
+    pub fn GdipClosePathFigure(path: GpHandle) -> i32;
+    pub fn GdipFillPath(g: GpHandle, brush: GpHandle, path: GpHandle) -> i32;
+}
+
 /// Struct-Layouts gegen die Windows-SDK-Größen (x64) prüfen.
 #[cfg(all(test, target_pointer_width = "64"))]
 mod layout {
@@ -345,5 +378,6 @@ mod layout {
         assert_eq!(size_of::<PAINTSTRUCT>(), 72);
         assert_eq!(size_of::<TRACKMOUSEEVENT>(), 24);
         assert_eq!(size_of::<SYSTEMTIME>(), 16);
+        assert_eq!(size_of::<GdiplusStartupInput>(), 24);
     }
 }
