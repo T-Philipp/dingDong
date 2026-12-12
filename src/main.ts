@@ -361,7 +361,10 @@ function renderClockStatus(): void {
     const abs = Math.abs(diff).toLocaleString('de-DE', {
       maximumFractionDigits: 1
     })
-    node.textContent = `Zeit: Server (PC-Uhr ${sign}${abs} s)`
+    node.textContent =
+      Math.abs(diff) < 0.5
+        ? 'Zeit: Server (PC-Uhr stimmt)'
+        : `Zeit: Server (PC-Uhr ${sign}${abs} s)`
     node.classList.toggle('is-warn', Math.abs(diff) >= 30)
   } else {
     node.textContent = 'Zeit: PC-Uhr (Server nicht erreichbar)'
