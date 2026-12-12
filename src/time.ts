@@ -15,12 +15,15 @@ export interface StartOptions {
   leadMin: number
   /** So lange bleibt die Anzeige nach Beginn ausgeblendet. */
   holdMin: number
+  /** Balken und Ring zeigen nur die letzten Minuten an (vorher voll). */
+  progressMin: number
 }
 
 export const START_DEFAULTS: StartOptions = {
   stepMin: 30,
   leadMin: 30,
-  holdMin: 2
+  holdMin: 2,
+  progressMin: 5
 }
 
 /** Ab hier gilt die letzte Minute (dezente Hervorhebung). */
@@ -62,7 +65,7 @@ export function startState(
     kind: 'countdown',
     target,
     remainingMs,
-    progress: remainingMs / leadMs
+    progress: Math.min(1, remainingMs / (opts.progressMin * MINUTE))
   }
 }
 
@@ -90,7 +93,7 @@ export function fixedState(
 ): StartState {
   const remainingMs = target.getTime() - now.getTime()
   if (remainingMs <= 0) return { kind: 'started', startedAt: target }
-  const progress = Math.min(1, remainingMs / (opts.leadMin * MINUTE))
+  const progress = Math.min(1, remainingMs / (opts.progressMin * MINUTE))
   return { kind: 'countdown', target, remainingMs, progress }
 }
 

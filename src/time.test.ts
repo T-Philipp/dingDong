@@ -57,7 +57,7 @@ describe('startState', () => {
     if (s.kind !== 'countdown') return
     expect(s.target).toEqual(at('2026-12-17T19:00:00'))
     expect(s.remainingMs).toBe(277_000)
-    expect(s.progress).toBeCloseTo(277 / 1800)
+    expect(s.progress).toBeCloseTo(277 / 300)
   })
   it('nach Beginn 2 Minuten ausgeblendet', () => {
     expect(startState(at('2026-12-17T19:00:00')).kind).toBe('started')
@@ -68,7 +68,8 @@ describe('startState', () => {
     const s = startState(at('2026-12-17T18:40:00'), {
       stepMin: 30,
       leadMin: 5,
-      holdMin: 10
+      holdMin: 10,
+      progressMin: 5
     })
     expect(s.kind).toBe('waiting')
   })
@@ -122,5 +123,14 @@ describe('feste Beginnzeit', () => {
     expect(
       fixedState(at('2026-12-17T19:15:30'), at('2026-12-17T19:15:00')).kind
     ).toBe('started')
+  })
+})
+
+describe('Fortschritt nur über die letzten 5 Minuten', () => {
+  it('voll bis 5 Minuten vorher, dann leerlaufend', () => {
+    const early = startState(at('2026-12-17T18:40:00'))
+    expect(early.kind === 'countdown' && early.progress).toBe(1)
+    const late = startState(at('2026-12-17T18:59:00'))
+    expect(late.kind === 'countdown' && late.progress).toBeCloseTo(0.2)
   })
 })
