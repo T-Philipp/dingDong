@@ -56,7 +56,7 @@ Hinweis: Zusätzlich zur Pico-Variante gibt es eine leichte Windows-Alternative 
 
 Statt des Pico kann auch ein Windows‑PC den Gong abspielen, etwa der Medien‑PC im Saal. Der Client unter `windows-client` ist eine einzelne, sehr kleine EXE (Rust, ohne Laufzeitumgebung), die im Infobereich läuft. Kurz vor dem Gong zeigt er dem Bediener ein Hinweisfenster mit Countdown: „Bitte jetzt den PC‑Regler am Verstärker hochdrehen.“
 
-1. Fertiges Paket aus dem Actions‑Tab (Artifact `dingdong-win`) oder unter Releases herunterladen und entpacken.
+1. Unter [Releases](https://github.com/T-Philipp/dingDong/releases) die `dingdong.exe` herunterladen (oder `dingdong-win.zip` mit zusätzlichen Sounds).
 2. `dingdong.exe` starten. Das Glocken‑Icon erscheint im Infobereich.
 3. Im Menü „Mit Windows starten“ anhaken.
 4. Mit „Vorwarnung testen (ohne Gong)“ prüfen, ob das Hinweisfenster auf dem richtigen Bildschirm erscheint.

@@ -18,12 +18,21 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     defaults:
       run:
         working-directory: windows-client
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Version aus Cargo.toml
+        id: version
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
 
       - name: Rust-Toolchain
         run: rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc && rustup default stable
@@ -45,8 +54,10 @@ jobs:
           name: dingdong-win
           path: windows-client/dist/**
 
+  # Jeder Push auf main aktualisiert das Release zur Version aus Cargo.toml
+  # (Tag v<version>, wird bei Bedarf angelegt). Neue Version = neues Release.
   release:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
     needs: build
     runs-on: windows-latest
     steps:
@@ -62,7 +73,13 @@ jobs:
       - name: Upload release asset
         uses: softprops/action-gh-release@v2
         with:
-          files: dingdong-win.zip
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          tag_name: v${{ needs.build.outputs.version }}
+          name: Windows-Client ${{ needs.build.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          files: |
+            dingdong-win.zip
+            dist/dingdong.exe
+          overwrite_files: true
+          prerelease: ${{ contains(needs.build.outputs.version, '-') }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
