@@ -9,7 +9,10 @@
   --bg: rgb(18, 18, 18);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
-  --display: 'Space Grotesk', 'Inter Variable', system-ui, sans-serif;
+  --display: 'Space Grotesk';
+  --display-weight: 300;
+  --tracking: -0.04em;
+  --text: 'Inter Variable';
   color-scheme: dark;
 }
 
@@ -56,6 +59,12 @@ body.idle {
   position: fixed;
   inset: 0;
   background: var(--bg) var(--bg-image, none) center / cover no-repeat;
+  opacity: 0;
+  transition: opacity 0.8s var(--ease);
+}
+
+.bg.is-loaded {
+  opacity: 1;
 }
 
 .bg::after {
@@ -66,6 +75,12 @@ body.idle {
 
 [data-bg='fluss'] .bg::after {
   background: rgba(10, 12, 28, 0.42);
+}
+
+[data-bg='alpen'] .bg::after,
+[data-bg='meer'] .bg::after,
+[data-bg='wald'] .bg::after {
+  background: rgba(10, 12, 28, 0.38);
 }
 
 [data-bg='bergsee'] .bg::after {
@@ -299,17 +314,18 @@ body.switching .card.is-visible {
 
 .headline {
   margin: 0;
+  font-family: var(--text), var(--sans);
   font-size: calc(32 * var(--u));
   font-weight: 300;
   color: rgba(255, 255, 255, 0.9);
 }
 
 .digits {
-  font-family: var(--display);
+  font-family: var(--display), var(--sans);
   font-size: calc(196 * var(--u));
-  font-weight: 300;
+  font-weight: var(--display-weight);
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: var(--tracking);
   font-variant-numeric: tabular-nums;
   text-shadow: 0 calc(4 * var(--u)) calc(30 * var(--u)) rgba(0, 0, 0, 0.25);
 }
@@ -362,7 +378,27 @@ body:not(.ready) .card {
 
 .digits--end {
   font-size: calc(128 * var(--u));
-  letter-spacing: -0.03em;
+}
+
+/* Letzte Minute: nur ein ruhiges, leichtes Glimmen von Balken bzw. Ring. */
+.card--start.is-final .bar__fill {
+  animation: glow 3.2s ease-in-out infinite;
+}
+
+.card--start.is-final .ring__bar {
+  animation: glow-ring 3.2s ease-in-out infinite;
+}
+
+@keyframes glow {
+  50% {
+    box-shadow: 0 0 calc(14 * var(--u)) var(--a2);
+  }
+}
+
+@keyframes glow-ring {
+  50% {
+    filter: drop-shadow(0 0 1.2px var(--a2));
+  }
 }
 
 /* ---------- Bedienung ---------- */
@@ -437,6 +473,47 @@ body.idle .controls:not(.is-open) {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   font-size: 14px;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+}
+
+.time-input {
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+}
+
+.time-input.is-set {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.chip[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #fff;
+}
+
+.menu__meta {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.menu__meta kbd {
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 11px;
+}
+
+.menu__meta .is-warn {
+  color: #fcd34d;
 }
 
 .menu[hidden] {
@@ -559,7 +636,9 @@ body.idle .controls:not(.is-open) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lights i {
+  .lights i,
+  .card--start.is-final .bar__fill,
+  .card--start.is-final .ring__bar {
     animation: none;
   }
   .card,

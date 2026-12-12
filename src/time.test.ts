@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  fixedState,
+  fixedTarget,
+  parseClock,
   formatRemaining,
   formatTarget,
   msToNextSecond,
@@ -56,10 +59,10 @@ describe('startState', () => {
     expect(s.remainingMs).toBe(277_000)
     expect(s.progress).toBeCloseTo(277 / 1800)
   })
-  it('nach Beginn 10 Minuten ausgeblendet', () => {
+  it('nach Beginn 2 Minuten ausgeblendet', () => {
     expect(startState(at('2026-12-17T19:00:00')).kind).toBe('started')
-    expect(startState(at('2026-12-17T19:09:59')).kind).toBe('started')
-    expect(startState(at('2026-12-17T19:10:00')).kind).toBe('countdown')
+    expect(startState(at('2026-12-17T19:01:59')).kind).toBe('started')
+    expect(startState(at('2026-12-17T19:02:00')).kind).toBe('countdown')
   })
   it('wartet, wenn Vorlauf kürzer als Abstand', () => {
     const s = startState(at('2026-12-17T18:40:00'), {
@@ -90,5 +93,34 @@ describe('Formatierung', () => {
   })
   it('Sekundenwechsel', () => {
     expect(msToNextSecond(new Date(1_000_250))).toBe(750)
+  })
+})
+
+describe('feste Beginnzeit', () => {
+  it('parseClock', () => {
+    expect(parseClock('19:15')).toEqual([19, 15])
+    expect(parseClock('7:05')).toEqual([7, 5])
+    expect(parseClock('24:00')).toBeNull()
+    expect(parseClock('19:5')).toBeNull()
+    expect(parseClock(null)).toBeNull()
+  })
+  it('heute, nach Ablauf + 2 Min. morgen', () => {
+    expect(fixedTarget(at('2026-12-17T18:00:00'), 19, 15)).toEqual(
+      at('2026-12-17T19:15:00')
+    )
+    expect(fixedTarget(at('2026-12-17T19:16:00'), 19, 15)).toEqual(
+      at('2026-12-17T19:15:00')
+    )
+    expect(fixedTarget(at('2026-12-17T19:17:00'), 19, 15)).toEqual(
+      at('2026-12-18T19:15:00')
+    )
+  })
+  it('Countdown auch über 30 Minuten, Fortschritt gedeckelt', () => {
+    const s = fixedState(at('2026-12-17T18:00:00'), at('2026-12-17T19:15:00'))
+    expect(s.kind).toBe('countdown')
+    if (s.kind === 'countdown') expect(s.progress).toBe(1)
+    expect(
+      fixedState(at('2026-12-17T19:15:30'), at('2026-12-17T19:15:00')).kind
+    ).toBe('started')
   })
 })

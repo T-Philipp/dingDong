@@ -1,9 +1,9 @@
 /**
  * Zeitlogik ohne DOM, damit sie isoliert testbar ist.
  *
- * Gerechnet wird in der lokalen Zeit des Geräts: Zusammenkünfte beginnen
- * überall zur vollen oder halben Stunde, und die Uhr des Rechners, der den
- * Bildschirm teilt, ist die Referenz. Sommer-/Winterzeit erledigt `Date`.
+ * Die Uhrzeit selbst kommt vom Server (siehe clock.ts), die Zeitzone vom
+ * Gerät: Zusammenkünfte beginnen überall zur vollen oder halben Stunde
+ * Ortszeit. Sommer-/Winterzeit erledigt `Date`.
  */
 
 export const MINUTE = 60_000
@@ -20,8 +20,11 @@ export interface StartOptions {
 export const START_DEFAULTS: StartOptions = {
   stepMin: 30,
   leadMin: 30,
-  holdMin: 10
+  holdMin: 2
 }
+
+/** Ab hier gilt die letzte Minute (dezente Hervorhebung). */
+export const FINAL_MS = 60_000
 
 export type StartState =
   | { kind: 'countdown'; target: Date; remainingMs: number; progress: number }
@@ -61,6 +64,42 @@ export function startState(
     remainingMs,
     progress: remainingMs / leadMs
   }
+}
+
+/**
+ * Countdown auf eine feste Uhrzeit (z. B. Sonderzusammenkunft um 19:15).
+ * Liegt die Zeit schon länger als `holdMin` zurück, gilt sie für morgen.
+ */
+export function fixedTarget(
+  now: Date,
+  hours: number,
+  minutes: number,
+  holdMin: number = START_DEFAULTS.holdMin
+): Date {
+  const t = new Date(now.getTime())
+  t.setHours(hours, minutes, 0, 0)
+  if (now.getTime() - t.getTime() >= holdMin * MINUTE)
+    t.setDate(t.getDate() + 1)
+  return t
+}
+
+export function fixedState(
+  now: Date,
+  target: Date,
+  opts: StartOptions = START_DEFAULTS
+): StartState {
+  const remainingMs = target.getTime() - now.getTime()
+  if (remainingMs <= 0) return { kind: 'started', startedAt: target }
+  const progress = Math.min(1, remainingMs / (opts.leadMin * MINUTE))
+  return { kind: 'countdown', target, remainingMs, progress }
+}
+
+/** „19:15“ → [19, 15]; alles andere → null. */
+export function parseClock(
+  value: string | null | undefined
+): [number, number] | null {
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(value?.trim() ?? '')
+  return m ? [Number(m[1]), Number(m[2])] : null
 }
 
 /** Restzeit als `mm:ss` bzw. `h:mm:ss`; angebrochene Sekunden zählen voll. */

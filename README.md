@@ -89,10 +89,14 @@ Hat man ihn einmal mit den nötigen Daten konfiguriert, sollte man ihn eigentlic
 
 Unter [dingdong.tavra.de](https://dingdong.tavra.de/) läuft ein Countdown, der bei Zoom-Zusammenkünften per Bildschirmfreigabe gezeigt werden kann, während die Teilnehmer noch stummgeschaltet sind. Die Idee stammt vom JW-Timer von Luca Morreale, dessen Hintergrundbild hier auch verwendet wird.
 
-- Zählt automatisch bis zur nächsten vollen oder halben Stunde herunter (Zeit des eigenen Rechners). Es müssen keine Zeiten gepflegt werden, daher kann ihn jede Versammlung nutzen.
-- Bei 0:00 blendet die Anzeige sanft aus; zehn Minuten nach Beginn startet der Countdown für die nächste halbe Stunde.
-- **Ende-Timer:** 20 Sekunden Vorwarnung, bevor der Host die Zusammenkunft beendet.
-- Zahnrad-Menü oben rechts (nur bei Mausbewegung sichtbar, im Vollbild nie): Hintergrund, Kartenstil, Akzentfarben, Lichtflächen. Die Auswahl bleibt im Browser gespeichert.
+- Zählt automatisch bis zur nächsten vollen oder halben Stunde herunter. Es müssen keine Zeiten gepflegt werden, daher kann ihn jede Versammlung nutzen. Für Sonderfälle lässt sich im Menü eine feste Beginnzeit einstellen.
+- Die Uhrzeit kommt vom Server (per NTP gestellt), nicht von der PC-Uhr des Hosts. Die Abweichung der PC-Uhr steht im Menü.
+- Bei 0:00 blendet die Anzeige sanft aus; zwei Minuten später startet der Countdown für die nächste halbe Stunde. Die letzte Minute wird nur dezent hervorgehoben.
+- **Ende-Timer:** 20 Sekunden Vorwarnung, bevor der Host die Zusammenkunft beendet, damit niemand überrascht wird.
+- **Tastenkürzel:** `F` Vollbild, `E` Ende-Timer, `S` Start-Countdown. So muss das Menü während der Freigabe nicht geöffnet werden.
+- Zahnrad-Menü oben rechts (nur bei Mausbewegung sichtbar, im Vollbild nie): Hintergrund, Kartenstil, Schrift, Akzentfarben, Lichtflächen. Die Auswahl bleibt im Browser gespeichert und lässt sich als Link teilen, z. B. `?bg=alpen&card=glass&font=elegant&accent=abend&lights=1` (optional `&start=19:15`).
+
+Bildnachweise stehen in [`CREDITS.md`](CREDITS.md).
 
 ### Webserver
 
@@ -117,7 +121,7 @@ Danach sollte unter `XYZ.vercel.app` der Countdown laufen, `https://XYZ.vercel.a
 
 #### Andere Zeitzone
 
-Lebst du nicht in der Zeitzone `Europe/Berlin`, passe die Konstante `TZ` in `api/time.ts` an. Der Countdown selbst nutzt immer die Uhrzeit des Rechners, auf dem er läuft.
+Lebst du nicht in der Zeitzone `Europe/Berlin`, passe die Konstante `TZ` in `api/time.ts` an. Der Countdown nutzt die Zeitzone des Rechners, auf dem er läuft, und die Uhrzeit vom Server.
 
 #### Lokal entwickeln
 

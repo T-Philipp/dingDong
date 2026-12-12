@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  applyQuery,
+  toQuery,
   DEFAULT_SETTINGS,
   loadSettings,
   parseSettings,
@@ -56,5 +58,34 @@ describe('Speicher', () => {
         DEFAULT_SETTINGS
       )
     }).not.toThrow()
+  })
+})
+
+describe('Link-Parameter', () => {
+  it('überschreibt nur gültige Werte', () => {
+    const s = applyQuery(
+      DEFAULT_SETTINGS,
+      new URLSearchParams('bg=alpen&font=elegant&card=quatsch&lights=0')
+    )
+    expect(s).toEqual({
+      ...DEFAULT_SETTINGS,
+      background: 'alpen',
+      font: 'elegant',
+      lights: false
+    })
+  })
+  it('Roundtrip über toQuery', () => {
+    const s = {
+      ...DEFAULT_SETTINGS,
+      background: 'meer' as const,
+      accent: 'ozean' as const,
+      lights: false
+    }
+    expect(applyQuery(DEFAULT_SETTINGS, toQuery(s))).toEqual(s)
+  })
+  it('ohne Parameter bleibt alles', () => {
+    expect(applyQuery(DEFAULT_SETTINGS, new URLSearchParams(''))).toEqual(
+      DEFAULT_SETTINGS
+    )
   })
 })
