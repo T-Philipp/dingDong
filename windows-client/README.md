@@ -8,28 +8,22 @@ Kleine Tray-App, die zu den Zeiten aus der `zus-zeiten.json` einen Gong abspielt
 
 ## Bedienung
 
-Ein Klick (links oder rechts) auf das Glocken-Icon im Infobereich öffnet das Menü:
+Ein Klick (links oder rechts) auf die Glocke im Infobereich öffnet das Flyout. Ein Klick daneben oder Esc schließt es.
 
-| Eintrag | Funktion |
-|---|---|
-| Nächster Gong | Wochentag, Uhrzeit, Restzeit |
-| Gong jetzt abspielen / stoppen | manuelle Wiedergabe |
-| Vorwarnung testen (ohne Gong) | 45-Sekunden-Probelauf des Hinweisfensters (auch per `dingdong.exe --test`) |
-| Zeiten | geladene Zeiten, Stand, Jetzt aktualisieren |
-| Sound | eingebauter Gong oder MP3/WAV aus dem Ordner `audio` neben der EXE |
-| Vorwarnung | 1 Minute, 2 Minuten (Standard) oder keine |
-| Mit Windows starten | Autostart über `HKCU\…\Run` |
-| Einstellungen bearbeiten… | öffnet die `settings.ini` (Zeiten-URL usw.) |
+- **Hauptansicht:** nächster Gong mit Restzeit, alle Zeiten, **Jetzt abspielen** und **Aussetzen**. Aussetzen überspringt den nächsten Termin, z. B. bei Kongress oder Kreisaufseherbesuch. „Doch läuten“ nimmt es zurück. Unten zeigt die Statuszeile, ob die Zeiten aktuell sind.
+- **Einrichtung (Zahnrad):** Vorwarnung (1 Min, 2 Min, aus), Sound (eingebauter Gong oder MP3/WAV aus dem Ordner `audio` neben der EXE), Mit Windows starten (wird beim ersten Start automatisch eingeschaltet), Probelauf, Zeiten aktualisieren, `settings.ini`, Sound-Ordner, Log und Beenden mit Rückfrage.
+
+Das Tray-Icon passt sich an helle und dunkle Taskleisten an. Während der Vorwarnung wird daraus eine klingelnde Glocke in Akzentfarbe.
 
 ### Ablauf vor dem Gong
 
-1. Zur eingestellten Vorwarnzeit erscheint unten rechts auf dem **Hauptmonitor** ein Fenster mit Countdown. Der Beamer bleibt unberührt, und das Fenster nimmt keiner anderen Anwendung den Fokus weg.
+1. Zur eingestellten Vorwarnzeit erscheint unten rechts auf dem **Hauptmonitor** ein Fenster mit Countdown-Ring und einem animierten Drehregler. Der Beamer bleibt unberührt, und das Fenster nimmt keiner anderen Anwendung den Fokus weg.
 2. **„Regler ist oben“** verkleinert es zu einer kleinen Anzeige. Ein Klick darauf klappt es wieder auf.
-3. Ohne Bestätigung färbt es sich 30 Sekunden vorher gelb.
-4. Danach spielt der Gong, mit Stopp-Button. Anschließend erinnert das Fenster daran, den Regler wieder herunterzudrehen, und schließt sich nach 10 Sekunden.
-5. **„Diesmal aussetzen“** überspringt nur diesen einen Termin.
+3. Ohne Bestätigung färbt es sich 30 Sekunden vorher gelb („Schon aufgedreht?“).
+4. Dann spielt der Gong, und das Fenster verschwindet, sobald er fertig ist.
+5. **„Aussetzen“** überspringt nur diesen einen Termin.
 
-War der PC zum Gong-Zeitpunkt aus oder im Standby, wird nichts nachgeholt.
+War der PC zum Gong-Zeitpunkt aus oder im Standby, wird nichts nachgeholt. `dingdong.exe --test` startet sofort einen 45-Sekunden-Probelauf ohne Gong.
 
 ## Dateien
 

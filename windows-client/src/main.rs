@@ -1415,11 +1415,11 @@ unsafe fn paint_popup(a: &App, dc: HDC, w: i32, h: i32) {
 
     // Text
     let knob = matches!(m, PMode::Warn | PMode::Urgent);
-    let right = if knob { 292 } else { wd - 16 };
+    let right = if knob { 298 } else { wd - 16 };
     let (title, sub, sub_col) = match m {
-        PMode::Warn if a.test => ("Probelauf: gleich käme der Gong".to_string(), "Zeit, den PC-Regler am Verstärker aufzudrehen.".to_string(), c.text2),
+        PMode::Warn if a.test => ("Probelauf".to_string(), "Zeit, den PC-Regler am Verstärker aufzudrehen.".to_string(), c.text2),
         PMode::Warn => ("Gleich kommt der Gong".into(), "Zeit, den PC-Regler am Verstärker aufzudrehen.".into(), c.text2),
-        PMode::Urgent => ("Schon aufgedreht?".into(), "Gleich kommt der Gong. Denk bitte an den PC-Regler.".into(), c.warn),
+        PMode::Urgent => ("Schon aufgedreht?".into(), "Denk bitte an den PC-Regler.".into(), c.warn),
         PMode::Ready => ("Regler ist oben".into(), if a.test { "Probelauf läuft, es kommt kein Gong.".into() } else { "Gleich geht es los.".into() }, c.text2),
         PMode::Playing => ("Gong läuft".into(), sound_name(a), c.text2),
         PMode::Done | PMode::Mini => (a.done_title.clone(), a.done_msg.clone(), c.text2),
@@ -1590,7 +1590,7 @@ fn fly_layout(a: &App) -> (Vec<Fx>, i32) {
         if a.skipped.is_some() {
             label(&mut v, rc(b2.left + 10, b2.top, b2.right - 6, b2.bottom), G_UNDO, "Doch läuten", Col::Text);
         } else {
-            label(&mut v, rc(b2.left + 10, b2.top, b2.right - 6, b2.bottom), G_SKIP, "Nächsten aussetzen", Col::Text);
+            label(&mut v, rc(b2.left + 10, b2.top, b2.right - 6, b2.bottom), G_SKIP, "Aussetzen", Col::Text);
         }
         // Status + Zahnrad
         v.push(Fx::Rect(rc(P, 196, FW - P, 197), Col::Border, 0));
