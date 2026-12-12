@@ -98,15 +98,26 @@ pub fn fmt_slot(s: &Slot) -> String {
     format!("{} {:02}:{:02}", DAY_CODES[s.dow as usize], s.secs / 3600, s.secs % 3600 / 60)
 }
 
-pub fn fmt_until(delta: i64) -> String {
+/// Ausführlich für das Flyout: "in 2 Tagen, 9 Std", "in 1 Tag, 3 Std", "in 12 Min"
+pub fn fmt_until_long(delta: i64) -> String {
     let s = delta.max(0) / TPS;
     let (d, h, m) = (s / 86_400, s % 86_400 / 3600, s % 3600 / 60);
     match (d, h, m) {
-        (d, h, _) if d > 0 => format!("in {d} T {h} Std"),
+        (1, h, _) => format!("in 1 Tag, {h} Std"),
+        (d, h, _) if d > 1 => format!("in {d} Tagen, {h} Std"),
         (_, h, m) if h > 0 => format!("in {h} Std {m} Min"),
         (_, _, m) if m > 0 => format!("in {m} Min"),
-        _ => "in < 1 Min".into(),
+        _ => "gleich".into(),
     }
+}
+
+/// Stellung des Drehreglers in der Vorwarnung: 0 % → 40 % in Grad (−135° = 0 %, +135° = 100 %).
+/// `phase` läuft 0..1 über einen Animationszyklus: kurz Pause, dann sanft hochdrehen, dann halten.
+pub fn knob_angle(phase: f64) -> f64 {
+    let (from, to) = (-135.0, -135.0 + 0.40 * 270.0);
+    let t = ((phase.rem_euclid(1.0) - 0.15) / 0.40).clamp(0.0, 1.0);
+    let ease = t * t * (3.0 - 2.0 * t);
+    from + (to - from) * ease
 }
 
 /// (https?, Host, Port, Pfad)
@@ -252,9 +263,18 @@ mod tests {
         assert_eq!(fmt_countdown(TPS / 2), "0:01");
         assert_eq!(fmt_countdown(-5), "0:00");
         assert_eq!(fmt_day_hm(at(0, 15, 58)), "Sa, 15:58");
-        assert_eq!(fmt_until(DAY * 2 + 5 * 3600 * TPS), "in 2 T 5 Std");
-        assert_eq!(fmt_until(3 * 3600 * TPS + 12 * 60 * TPS), "in 3 Std 12 Min");
-        assert_eq!(fmt_until(30 * TPS), "in < 1 Min");
+        assert_eq!(fmt_until_long(3 * 3600 * TPS + 12 * 60 * TPS), "in 3 Std 12 Min");
+        assert_eq!(fmt_until_long(30 * TPS), "gleich");
+        assert_eq!(fmt_until_long(DAY * 2 + 9 * 3600 * TPS), "in 2 Tagen, 9 Std");
+        assert_eq!(fmt_until_long(DAY + 3600 * TPS), "in 1 Tag, 1 Std");
+        assert_eq!(fmt_until_long(12 * 60 * TPS), "in 12 Min");
+    }
+
+    #[test]
+    fn knob_goes_to_40_percent() {
+        assert_eq!(knob_angle(0.0), -135.0);
+        assert!((knob_angle(0.8) - -27.0).abs() < 1e-9); // 40 % von 270°
+        assert!(knob_angle(0.3) > -135.0 && knob_angle(0.3) < -27.0);
     }
 
     #[test]

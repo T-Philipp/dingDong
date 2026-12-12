@@ -134,6 +134,9 @@ pub struct TRACKMOUSEEVENT {
 
 // Fenstermeldungen
 pub const WM_NULL: u32 = 0x0000;
+pub const WM_ACTIVATE: u32 = 0x0006;
+pub const WM_KEYDOWN: u32 = 0x0100;
+pub const VK_ESCAPE: WPARAM = 0x1B;
 pub const WM_DESTROY: u32 = 0x0002;
 pub const WM_PAINT: u32 = 0x000F;
 pub const WM_CLOSE: u32 = 0x0010;
@@ -290,6 +293,7 @@ unsafe extern "system" {
     pub fn SystemTimeToFileTime(st: *const SYSTEMTIME, ft: *mut FILETIME) -> BOOL;
     pub fn CreateMutexW(attr: *const c_void, owner: BOOL, name: *const u16) -> HANDLE;
     pub fn GetLastError() -> u32;
+    pub fn GetTickCount64() -> u64;
     pub fn LoadLibraryW(name: *const u16) -> HINSTANCE;
     pub fn GetProcAddress(m: HINSTANCE, name: *const u8) -> FARPROC;
 }
@@ -345,6 +349,8 @@ pub struct GdiplusStartupInput {
 }
 
 pub const SMOOTHING_ANTIALIAS: i32 = 4;
+pub const UNIT_PIXEL: i32 = 2;
+pub const LINE_CAP_ROUND: i32 = 2;
 pub const PIXEL_OFFSET_HALF: i32 = 4;
 pub const DI_NORMAL: u32 = 3;
 
@@ -363,6 +369,13 @@ unsafe extern "system" {
     pub fn GdipAddPathArcI(path: GpHandle, x: i32, y: i32, w: i32, h: i32, start: f32, sweep: f32) -> i32;
     pub fn GdipClosePathFigure(path: GpHandle) -> i32;
     pub fn GdipFillPath(g: GpHandle, brush: GpHandle, path: GpHandle) -> i32;
+    pub fn GdipCreatePen1(argb: u32, width: f32, unit: i32, pen: *mut GpHandle) -> i32;
+    pub fn GdipDeletePen(pen: GpHandle) -> i32;
+    pub fn GdipSetPenStartCap(pen: GpHandle, cap: i32) -> i32;
+    pub fn GdipSetPenEndCap(pen: GpHandle, cap: i32) -> i32;
+    pub fn GdipDrawArc(g: GpHandle, pen: GpHandle, x: f32, y: f32, w: f32, h: f32, start: f32, sweep: f32) -> i32;
+    pub fn GdipDrawEllipse(g: GpHandle, pen: GpHandle, x: f32, y: f32, w: f32, h: f32) -> i32;
+    pub fn GdipDrawLine(g: GpHandle, pen: GpHandle, x1: f32, y1: f32, x2: f32, y2: f32) -> i32;
 }
 
 /// Struct-Layouts gegen die Windows-SDK-Größen (x64) prüfen.
