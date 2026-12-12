@@ -38,7 +38,7 @@ Der Pico holt vom `Webserver` folgende Daten:
 - Aktuelle, lokale Zeit
   - Diese wird über eine API abgerufen
   - CircuitPython (die kleine Scriptsprache des `Pi Pico`) ist nicht umfangreich. Dieses Script auszulagern war der Weg mit dem geringsten Fehlerpotenzial.
-  - Eine solche API muss nicht selbst zur Verfügung gestellt werden. Wenn man möchte und in der Zeitzone "Europe/Berlin" lebt, kann man gern meine API hier nutzen
+  - Eine solche API muss nicht selbst zur Verfügung gestellt werden. Wenn man möchte und in der Zeitzone "Europe/Berlin" lebt, kann man gern meine API unter `https://dingdong.tavra.de/time` nutzen
 
 Auf dem `Pico` selbst liegen folgende Daten, die angepasst werden müssen:
 
@@ -85,34 +85,46 @@ Hat man ihn einmal mit den nötigen Daten konfiguriert, sollte man ihn eigentlic
    - `ZUSZEITEN_URL` zeigt auf die URL der JSON-Datei mit den Zusammenkunftszeiten (siehe unten).
 3. Eine eigene .mp3-Datei kann im Ordner `audio` abgelegt werden. Falls deren Dateiname anders ist, musst du in der `code.py` den Dateinamen anpassen.
 
+### Countdown für Zoom
+
+Unter [dingdong.tavra.de](https://dingdong.tavra.de/) läuft ein Countdown, der bei Zoom-Zusammenkünften per Bildschirmfreigabe gezeigt werden kann, während die Teilnehmer noch stummgeschaltet sind. Die Idee stammt vom JW-Timer von Luca Morreale, dessen Hintergrundbild hier auch verwendet wird.
+
+- Zählt automatisch bis zur nächsten vollen oder halben Stunde herunter (Zeit des eigenen Rechners). Es müssen keine Zeiten gepflegt werden, daher kann ihn jede Versammlung nutzen.
+- Bei 0:00 blendet die Anzeige sanft aus; zehn Minuten nach Beginn startet der Countdown für die nächste halbe Stunde.
+- **Ende-Timer:** 20 Sekunden Vorwarnung, bevor der Host die Zusammenkunft beendet.
+- Zahnrad-Menü oben rechts (nur bei Mausbewegung sichtbar, im Vollbild nie): Hintergrund, Kartenstil, Akzentfarben, Lichtflächen. Die Auswahl bleibt im Browser gespeichert.
+
 ### Webserver
 
-Die JSON-Datei mit den Zusammenkunftszeiten muss irgendwo öffentlich abrufbar liegen. Das kann ein eigener Webserver sein oder ein Dienst wie GitHub oder GitLab.
+Die Webseite ist eine statische Seite (Vite + TypeScript, ohne Framework). Vercel baut sie bei jedem Push automatisch. Zusätzlich gibt es zwei Endpunkte:
 
-Für den API-Endpunkt, welcher die korrekte, aktuelle Zeit unserer Zeitzone (inkl. Berücksichtigung von Sommer- und Winterzeit) berücksichtigt, ist ein NodeJS-Server nötig. Falls man keine von mir und meinem Server unabhängige Lösung möchte, kann man hier auch einfach meinen verwenden.
-
-Beide Dinge bietet mir `Vercel` als Host mit einem Express-Server gratis an.
-Änderst du z.B. hier auf GitHub die Zusammenkunftszeiten in der Repo, wird bei Commit automatisch bei Vercel ein Build angestoßen - die Änderungen sind wenige Sekunden später online. Deshalb zeige ich hier die Vorgehensweise bei diesem Weg.
+| URL                | Zweck                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| `/zus-zeiten.json` | Zusammenkunftszeiten für den Pico und den Windows-Client (statische Datei unter `public/`)             |
+| `/time`            | Aktuelle Zeit in `Europe/Berlin` für den Pico (abhängigkeitsfreie Vercel-Funktion unter `api/time.ts`) |
 
 #### Setup
 
 1. Erstelle einen Fork dieses Repositories.
-2. Erstelle einen Account bei Vercel.
-3. Verknüpfe deinen GitHub-Account mit Vercel.
-4. Wähle das Repository aus, das du gerade geforkt hast, und wähle einen Namen aus (`XYZ`).
+2. Erstelle einen Account bei Vercel und verknüpfe deinen GitHub-Account.
+3. Wähle das Repository aus, das du gerade geforkt hast, und wähle einen Namen aus (`XYZ`).
 
-Danach sollte unter `XYZ.vercel.app` dein persönliches Repository online sein.
-Ein Aufruf von `https://XYZ.vercel.app/time` sollte ein JSON inkl. der aktuellen Zeit zurückgeben.
-Ein Aufruf von `https://dingdong.tavra.de/zus-zeiten.json` sollte die Zusammenkunftszeiten ausgeben.
+Danach sollte unter `XYZ.vercel.app` der Countdown laufen, `https://XYZ.vercel.app/time` die aktuelle Zeit und `https://XYZ.vercel.app/zus-zeiten.json` die Zusammenkunftszeiten liefern.
 
 #### Zusammenkunftszeiten anpassen
 
-Ändere dafür einfach den Inhalt der Datei `/sites/zus-zeiten.json` in deinem Fork.
-Nachdem du die Änderungen committest, sollte Vercel automatisch ein Build anstoßen und die Änderungen online sein.
+Ändere dafür einfach den Inhalt der Datei `public/zus-zeiten.json` in deinem Fork. Nach dem Commit baut Vercel automatisch neu.
 
-#### Eigener NodeJS Zeit-Server
+#### Andere Zeitzone
 
-Wenn du den Weg mit Vercel und `express` gegangen bist, ist dein eigener Node-Server schon bereit.
-Vielleicht möchtest du noch die Zeitzone in der Datei `/api/index.ts` in deinem geforkten Repo anpassen (falls du nicht in der Zeitzone `Europe/Berlin` lebst).
+Lebst du nicht in der Zeitzone `Europe/Berlin`, passe die Konstante `TZ` in `api/time.ts` an. Der Countdown selbst nutzt immer die Uhrzeit des Rechners, auf dem er läuft.
 
-Selbstverständlich kannst du auch deinen anderen Node-Server verwenden, wenn du Vercel als Host nicht verwenden möchtest.
+#### Lokal entwickeln
+
+```sh
+npm install
+npm run dev     # Entwicklungsserver
+npm run check   # Typprüfung, Tests und Produktions-Build
+```
+
+Bewusst schlank gehalten: TypeScript im Strict-Modus, Vitest für die Zeitlogik, Prettier für die Formatierung. Auf ESLint wird verzichtet, solange `typescript-eslint` TypeScript 7 nicht unterstützt.

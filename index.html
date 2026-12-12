@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#121212" />
+    <title>dingDong · Countdown</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body data-view="start">
+    <svg class="defs" aria-hidden="true" focusable="false">
+      <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+        <stop class="stop-a1" offset="0" />
+        <stop class="stop-a2" offset="1" />
+      </linearGradient>
+    </svg>
+    <div class="bg" aria-hidden="true"></div>
+    <div class="lights" aria-hidden="true"><i></i><i></i></div>
+
+    <main class="stage">
+      <!-- Start-Countdown bis zur nächsten vollen oder halben Stunde -->
+      <section id="start" class="card card--start" aria-live="off">
+        <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="ring__track" cx="50" cy="50" r="47" />
+          <circle
+            class="ring__bar"
+            id="start-ring"
+            cx="50"
+            cy="50"
+            r="47"
+            pathLength="100"
+          />
+        </svg>
+        <div class="card__body">
+          <div class="pill">
+            <span class="pill__dot"></span><span id="start-eyebrow"></span>
+          </div>
+          <p class="headline">Die Zusammenkunft beginnt in</p>
+          <div class="digits" id="start-digits" role="timer"></div>
+          <div class="bar"><div class="bar__fill" id="start-bar"></div></div>
+        </div>
+      </section>
+
+      <!-- Ende-Timer: 20 Sekunden Vorwarnung vor dem Beenden -->
+      <section id="end" class="card card--end" aria-live="off">
+        <div class="end-dial">
+          <svg class="ring ring--end" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="ring__track" cx="50" cy="50" r="46" />
+            <circle
+              class="ring__bar"
+              id="end-ring"
+              cx="50"
+              cy="50"
+              r="46"
+              pathLength="100"
+            />
+          </svg>
+          <div class="digits digits--end" id="end-digits" role="timer"></div>
+        </div>
+        <p class="headline">Die Zusammenkunft wird gleich beendet</p>
+      </section>
+    </main>
+
+    <!-- Bedienung: nur bei Mausbewegung sichtbar, im Vollbild nie -->
+    <div class="controls">
+      <button
+        type="button"
+        class="icon-btn"
+        id="menu-btn"
+        aria-label="Einstellungen"
+        aria-expanded="false"
+        aria-controls="menu"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />
+          <path
+            d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"
+          />
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="fs-btn" aria-label="Vollbild">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+        </svg>
+      </button>
+
+      <div
+        class="menu"
+        id="menu"
+        role="dialog"
+        aria-label="Einstellungen"
+        hidden
+      >
+        <div class="menu__group" id="opt-background">
+          <span class="menu__label">Hintergrund</span>
+        </div>
+        <div class="menu__group" id="opt-card">
+          <span class="menu__label">Kartenstil</span>
+        </div>
+        <div class="menu__group" id="opt-accent">
+          <span class="menu__label">Akzentfarben</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="opt-lights" />
+          <span class="switch__track" aria-hidden="true"></span>
+          <span>Lichtflächen</span>
+        </label>
+        <hr class="menu__sep" />
+        <button type="button" class="menu__action" id="end-btn">
+          Ende-Timer starten (20 s)
+        </button>
+        <button
+          type="button"
+          class="menu__action menu__action--quiet"
+          id="start-btn"
+        >
+          Start-Countdown anzeigen
+        </button>
+      </div>
+    </div>
+  </body>
+</html>
