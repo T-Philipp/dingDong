@@ -8,7 +8,7 @@ on:
       - v*
     paths:
       - windows-client/**
-      - pico/audio/**
+      - audio/**
       - .github/workflows/windows-client.yml
   workflow_dispatch:
 
@@ -45,7 +45,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist/audio | Out-Null
           Copy-Item target/x86_64-pc-windows-msvc/release/dingdong.exe dist/
-          Copy-Item ../pico/audio/*.mp3 dist/audio/
+          Copy-Item ../audio/*.mp3 dist/audio/
           Get-Item dist/dingdong.exe | Select-Object Name, @{n='KB';e={[math]::Round($_.Length/1KB)}}
 
       - name: Upload artifact

@@ -19,7 +19,7 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::time::SystemTime;
 
-const GONG_MP3: &[u8] = include_bytes!("../../pico/audio/gong.mp3");
+const GONG_MP3: &[u8] = include_bytes!("../../audio/gong.mp3");
 // Tray-Icons: [dunkle Taskleiste, helle Taskleiste] × [normal, klingelnd]
 const TRAY_ICONS: [&[u8]; 4] = [
     include_bytes!("../assets/tray-dark.ico"),

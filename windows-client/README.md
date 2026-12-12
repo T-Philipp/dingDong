@@ -37,7 +37,7 @@ Die Zeiten werden alle 6 Stunden, nach dem Aufwachen aus dem Standby und auf Wun
 
 ## Bauen
 
-**GitHub Actions:** Jeder Push auf `main`, der `windows-client/**` berührt, baut die EXE und aktualisiert das Release `v<version>` (Version aus `Cargo.toml`). Am Release hängen `dingdong.exe` einzeln und `dingdong-win.zip` mit `audio`-Ordner. Eine Version mit Bindestrich (z. B. `2.0.0-rc.1`) erscheint als Vorabversion.
+**GitHub Actions:** Jeder Push auf `main`, der `windows-client/**` oder `audio/**` berührt, baut die EXE und aktualisiert das Release `v<version>` (Version aus `Cargo.toml`). Am Release hängen `dingdong.exe` einzeln und `dingdong-win.zip` mit `audio`-Ordner. Eine Version mit Bindestrich (z. B. `2.0.0-rc.1`) erscheint als Vorabversion.
 
 **Unter Linux (z. B. CachyOS) mit mingw-w64:**
 
