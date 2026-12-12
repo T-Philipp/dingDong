@@ -49,7 +49,7 @@ const CMD_EXIT: usize = 8;
 const CMD_LEAD: usize = 20; // 20..=22
 const CMD_SOUND: usize = 100; // 100 = eingebaut, 101.. = Dateien
 
-const TEST_LEAD: i64 = 20 * TPS;
+const TEST_LEAD: i64 = 45 * TPS;
 const URGENT: i64 = 30 * TPS;
 const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
@@ -308,6 +308,10 @@ fn main() {
             spawn_fetch(a);
         });
         spawn_ntp(hwnd);
+        if std::env::args().any(|a| a == "--test") {
+            // Probelauf direkt beim Start, z. B. zum Vorführen im Saal
+            with(|a| start_warn(a, now_local() + TEST_LEAD, true));
+        }
         SetTimer(hwnd, T_REFRESH, 6 * 3600 * 1000, null());
         SetTimer(hwnd, T_NTP, 24 * 3600 * 1000, null());
         log("Gestartet");

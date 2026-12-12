@@ -1,0 +1,51 @@
+# Temporär: baut den Branch, macht Screenshots und legt alles auf den Branch ci-output.
+name: Windows-Client Vorschau
+
+on:
+  push:
+    branches:
+      - windows-client-rust
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        shell: pwsh
+        working-directory: windows-client
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\out" | Out-Null
+          rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc 2>&1 | Out-Null
+          rustup default stable
+          cargo build --release --target x86_64-pc-windows-msvc 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\out\build.log"
+          if (-not (Test-Path target/x86_64-pc-windows-msvc/release/dingdong.exe)) { exit 1 }
+          Copy-Item target/x86_64-pc-windows-msvc/release/dingdong.exe "$env:RUNNER_TEMP\out\"
+          (Get-ComputerInfo).OsName | Out-File "$env:RUNNER_TEMP\out\os.txt"
+
+      - name: Screenshots
+        shell: pwsh
+        run: windows-client/ci/screenshots.ps1 -Exe "$env:RUNNER_TEMP\out\dingdong.exe" -Out "$env:RUNNER_TEMP\out\shots"
+
+      - name: Log der App sichern
+        if: always()
+        shell: pwsh
+        run: Copy-Item "$env:APPDATA\dingDong\dingdong.log" "$env:RUNNER_TEMP\out\" -ErrorAction SilentlyContinue
+
+      - name: Ergebnisse auf Branch ci-output
+        if: always()
+        shell: pwsh
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$env:RUNNER_TEMP\out"
+          git init -q -b ci-output
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -qm "Vorschau $env:GITHUB_SHA"
+          git push -f -q "https://x-access-token:$env:TOKEN@github.com/$env:GITHUB_REPOSITORY" ci-output

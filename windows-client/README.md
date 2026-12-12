@@ -14,7 +14,7 @@ Ein Klick (links oder rechts) auf das Glocken-Icon im Infobereich öffnet das Me
 |---|---|
 | Nächster Gong | Wochentag, Uhrzeit, Restzeit |
 | Gong jetzt abspielen / stoppen | manuelle Wiedergabe |
-| Vorwarnung testen (ohne Gong) | 20-Sekunden-Probelauf des Hinweisfensters |
+| Vorwarnung testen (ohne Gong) | 45-Sekunden-Probelauf des Hinweisfensters (auch per `dingdong.exe --test`) |
 | Zeiten | geladene Zeiten, Stand, Jetzt aktualisieren |
 | Sound | eingebauter Gong oder MP3/WAV aus dem Ordner `audio` neben der EXE |
 | Vorwarnung | 1 Minute, 2 Minuten (Standard) oder keine |
