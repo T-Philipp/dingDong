@@ -125,7 +125,8 @@ export function lastDate(c: Change): string {
 /** Fehler in einem Eintrag, oder null, wenn alles passt. */
 export function changeError(c: Change): string | null {
   for (const d of [c.skip, c.add]) {
-    if (d && !isDate(d.date)) return 'Datum fehlt'
+    if (d && !d.date) return 'Datum fehlt'
+    if (d && !isDate(d.date)) return 'Datum gibt es nicht'
     if (d && !isTime(d.start)) return 'Uhrzeit fehlt'
   }
   if (!c.skip && !c.add) return 'Leer'

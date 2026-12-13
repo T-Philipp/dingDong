@@ -92,6 +92,7 @@ code {
 }
 
 .entry {
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -105,21 +106,33 @@ code {
   opacity: 0.55;
 }
 
-.entry label {
+.dated {
   display: flex;
-  flex: 1 1 auto;
   flex-wrap: wrap;
-  max-width: 100%;
   align-items: center;
   gap: 6px;
+  width: 100%;
+}
+
+.dated .label {
+  min-width: 36px;
   color: var(--muted);
   font-size: 14px;
 }
 
-.entry input[type='date'],
-.entry input[type='time'] {
-  flex: 1 1 110px;
-  min-width: 0;
+.date,
+.time {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  align-items: center;
+  gap: 4px;
+}
+
+.weekday {
+  min-width: 28px;
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .entry .grow {
@@ -143,6 +156,7 @@ input,
 select,
 button {
   min-height: 40px;
+  max-width: 100%;
   padding: 6px 10px;
   border: 1px solid var(--border);
   border-radius: 6px;

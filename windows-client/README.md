@@ -38,14 +38,14 @@ Im hellen Windows-Design:
 
 ## Ressourcenverbrauch
 
-| | dingDong 2.0.1 |
+| | dingDong 2.0.2 |
 |---|---|
-| Eigener Arbeitsspeicher (privat) | 2,7 MB im Leerlauf, 3,8 MB während der Vorwarnung |
-| Arbeitsspeicher inklusive geteilter Windows-Bibliotheken | 16–17 MB |
+| Eigener Arbeitsspeicher (privat) | 1,9 MB im Leerlauf, 2,5 MB während der Vorwarnung |
+| Arbeitsspeicher inklusive geteilter Windows-Bibliotheken | 12–13 MB |
 | CPU im Leerlauf | 0 ms in 60 s gemessen; zwischen den Terminen schläft der Prozess |
-| CPU während der Vorwarnung (1–2 Minuten pro Gong) | 0,5 s in 30 s, etwa 1,7 % eines Prozessorkerns |
+| CPU während der Vorwarnung (1–2 Minuten pro Gong) | 0,6 s in 30 s, etwa 2 % eines Prozessorkerns |
 | Netzwerk | eine NTP-Abfrage am Tag, bei Online-Liste dazu eine kleine JSON alle 6 Stunden |
-| Download | 530 KB (davon 157 KB eingebauter Gong) |
+| Download | 560 KB (davon 157 KB eingebauter Gong) |
 
 Gemessen mit [`ci/measure.ps1`](ci/measure.ps1) auf einem Windows-Rechner von GitHub Actions (Windows Server 2025, virtuelle Maschine). Auf einem normalen PC sind die Werte ähnlich oder geringer.
 
@@ -59,7 +59,7 @@ Beim ersten Start fragt dingDong, woher die Zeiten kommen sollen:
 
 **Online-Liste verwenden**, wenn ihr Zeiten von zu Hause aus ändern wollt:
 
-1. Im [Zeiten-Baukasten](https://dingdong.tavra.de/baukasten.html) Termine und Ausnahmen zusammenklicken und das Ergebnis kopieren. Die Seite speichert nichts.
+1. Im [Zeiten-Baukasten](https://dingdong.tavra.de/baukasten/) Termine und Ausnahmen zusammenklicken und das Ergebnis kopieren. Die Seite speichert nichts.
 2. Auf [gist.github.com](https://gist.github.com/) (kostenloses GitHub-Konto) einen „secret gist“ mit dem Dateinamen `zeiten.json` anlegen und das Ergebnis einfügen.
 3. Die Adresse der Gist-Seite kopieren und am Saal-PC unter Zahnrad › **Zeiten und Ausnahmen** › **Online** › **Adresse aus Zwischenablage einfügen** übernehmen. dingDong macht daraus selbst die Adresse, die immer die neueste Fassung liefert.
 

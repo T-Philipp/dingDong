@@ -23,7 +23,7 @@ const PAD: i32 = 12;
 pub const NOTES: [(&str, &str); 3] = [("Dienstwoche", "Dienstwoche"), ("Kongress", "Kongress"), ("", "Ohne")];
 
 /// Seite der Zeiten-Baukasten-Webseite (JSON für die Online-Liste zusammenklicken).
-pub const BUILDER_URL: &str = "https://dingdong.tavra.de/baukasten.html";
+pub const BUILDER_URL: &str = "https://dingdong.tavra.de/baukasten/";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum View {
@@ -628,9 +628,10 @@ fn change_view(draft: &Draft, b: &mut Builder) {
         b.y += 40;
     }
 
-    let control = b.setting_row("Anlass", 220);
+    b.section("Anlass");
+    let row = b.row(32);
     let notes: Vec<(&str, Action, bool)> = NOTES.iter().enumerate().map(|(i, (_, label))| (*label, Action::SetNote(i), draft.note == i)).collect();
-    b.segments(control, &notes);
+    b.segments(row, &notes);
     b.y += 44;
 
     b.button_pair(

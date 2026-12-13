@@ -8,6 +8,7 @@ import './baukasten.css'
 import {
   WEEKDAYS,
   changeError,
+  isDate,
   lastDate,
   latestGistUrl,
   parseTimetable,
@@ -71,24 +72,117 @@ function kindOf(c: Change): Kind {
   return c.skip ? 'skip' : 'add'
 }
 
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** Auswahlliste; `value` wird vorausgewählt (oder der Platzhalter, wenn leer). */
+function choice(
+  label: string,
+  options: [string, string][],
+  value: string,
+  placeholder?: string
+) {
+  const select = h('select')
+  select.setAttribute('aria-label', label)
+  if (placeholder)
+    select.append(h('option', { value: '', textContent: placeholder }))
+  for (const [v, text] of options) {
+    select.append(
+      h('option', { value: v, textContent: text, selected: v === value })
+    )
+  }
+  return select
+}
+
+/** Uhrzeit als zwei Listen: Stunde und Minute (5-Minuten-Schritte). */
+function timeFields(start: string, onChange: (value: string) => void) {
+  const [hh = '19', mm = '00'] = start.split(':')
+  const hours = Array.from({ length: 24 }, (_, i): [string, string] => [
+    pad(i),
+    pad(i)
+  ])
+  const minutes = Array.from({ length: 12 }, (_, i): [string, string] => [
+    pad(i * 5),
+    pad(i * 5)
+  ])
+  if (!minutes.some(([m]) => m === mm)) minutes.push([mm, mm])
+  const hour = choice('Stunde', hours, hh)
+  const minute = choice('Minute', minutes, mm)
+  const changed = () => onChange(`${hour.value}:${minute.value}`)
+  hour.addEventListener('change', changed)
+  minute.addEventListener('change', changed)
+  return h('span', { className: 'time' }, hour, ':', minute)
+}
+
+/** Datum als drei Listen (Tag, Monat, Jahr) plus Wochentag zur Kontrolle. */
+function dateFields(date: string, onChange: (value: string) => void) {
+  const [yy = '', mm = '', dd = ''] = date ? date.split('-') : []
+  const thisYear = new Date().getFullYear()
+  const years = [thisYear, thisYear + 1, thisYear + 2].map(String)
+  if (yy && !years.includes(yy)) years.unshift(yy)
+  const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' })
+  const day = choice(
+    'Tag',
+    Array.from({ length: 31 }, (_, i): [string, string] => [
+      pad(i + 1),
+      `${i + 1}.`
+    ]),
+    dd,
+    'Tag'
+  )
+  const month = choice(
+    'Monat',
+    Array.from({ length: 12 }, (_, i): [string, string] => [
+      pad(i + 1),
+      monthName.format(new Date(2000, i, 1))
+    ]),
+    mm,
+    'Monat'
+  )
+  const year = choice(
+    'Jahr',
+    years.map((y): [string, string] => [y, y]),
+    yy,
+    'Jahr'
+  )
+  const weekday = h('span', { className: 'weekday' })
+  const show = (value: string) => {
+    weekday.textContent = isDate(value)
+      ? new Date(`${value}T12:00:00`).toLocaleDateString(undefined, {
+          weekday: 'short'
+        })
+      : ''
+  }
+  const changed = () => {
+    const value =
+      day.value && month.value && year.value
+        ? `${year.value}-${month.value}-${day.value}`
+        : ''
+    show(value)
+    onChange(value)
+  }
+  for (const select of [day, month, year])
+    select.addEventListener('change', changed)
+  show(date)
+  return h('span', { className: 'date' }, weekday, day, month, year)
+}
+
 /** Datum und Uhrzeit nebeneinander, z. B. „Statt [Datum] [Zeit]“. */
 function datedFields(label: string, d: Dated, onChange: () => void) {
-  const date = h('input', { type: 'date', value: d.date, required: true })
-  const time = h('input', {
-    type: 'time',
-    value: d.start,
-    step: '300',
-    required: true
-  })
-  date.addEventListener('change', () => {
-    d.date = date.value
+  const date = dateFields(d.date, (value) => {
+    d.date = value
     onChange()
   })
-  time.addEventListener('change', () => {
-    d.start = time.value
+  const time = timeFields(d.start, (value) => {
+    d.start = value
     onChange()
   })
-  return h('label', {}, label, date, time)
+  return h(
+    'div',
+    { className: 'dated' },
+    h('span', { className: 'label', textContent: label }),
+    date,
+    time
+  )
 }
 
 function removeButton(onClick: () => void) {
@@ -117,9 +211,8 @@ function renderWeekly(): void {
         w.day = day.value as Weekday
         update()
       })
-      const time = h('input', { type: 'time', value: w.start, step: '300' })
-      time.addEventListener('change', () => {
-        w.start = time.value
+      const time = timeFields(w.start, (value) => {
+        w.start = value
         update()
       })
       const remove = removeButton(() => {

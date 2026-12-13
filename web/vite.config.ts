@@ -10,7 +10,7 @@ export default defineConfig({
     assetsInlineLimit: 0,
     rollupOptions: {
       // Zwei Seiten: Countdown (index) und Zeiten-Baukasten
-      input: ['index.html', 'baukasten.html']
+      input: ['index.html', 'baukasten/index.html']
     }
   },
   test: {
