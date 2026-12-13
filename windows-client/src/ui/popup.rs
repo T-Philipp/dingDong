@@ -167,8 +167,8 @@ pub fn draw(app: &App, canvas: &Canvas, now: Ticks, uptime_ms: u64) {
         }
     }
 
-    // Überschrift und Text
-    let sound = crate::app::files::sound_label(app);
+    // Überschrift und Text (Sound-Name nur beim Gong nachschlagen, nicht bei jedem Animationsbild)
+    let sound = if mode == Mode::Playing { crate::app::files::sound_label(app) } else { String::new() };
     let (title, message, message_color) = match mode {
         Mode::Warning if rehearsal => ("Probelauf", "Zeit, den PC-Regler am Verstärker aufzudrehen.", p.text_muted),
         Mode::Warning => ("Gleich kommt der Gong", "Zeit, den PC-Regler am Verstärker aufzudrehen.", p.text_muted),

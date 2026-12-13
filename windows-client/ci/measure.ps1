@@ -8,6 +8,7 @@ using System; using System.Runtime.InteropServices;
 public static class M {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string n);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, UIntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
 }
 "@
 $csv = "$Out\memory.csv"
@@ -43,9 +44,10 @@ Start-Sleep 5
 Record-Sample $p 'nach_flyout' (Cpu $p)
 Stop-Process $p -Force; Start-Sleep 1
 
-# Vorwarnung mit Animation: CPU-Zeit über 10 s
+# Vorwarnung mit Animation: CPU-Zeit über 30 s (Probelauf dauert 45 s)
 $p = Start-Process $Exe -ArgumentList '--test' -PassThru
 Start-Sleep 4
-$c0 = Cpu $p; Start-Sleep 10; $c1 = Cpu $p
-Record-Sample $p 'vorwarnung_10s_cpu' ($c1 - $c0)
+$visible = [M]::IsWindowVisible([M]::FindWindowW('dingDongPopup', $null))
+$c0 = Cpu $p; Start-Sleep 30; $c1 = Cpu $p
+Record-Sample $p "vorwarnung_30s_cpu (fenster sichtbar: $visible)" ($c1 - $c0)
 Stop-Process $p -Force; Start-Sleep 1
