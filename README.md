@@ -17,7 +17,7 @@ Eine einzelne, sehr kleine EXE ohne Laufzeitumgebung, die im Infobereich läuft.
 
 ![dingDong Windows-Client: Hinweisfenster und Flyout](windows-client/docs/screenshots/titel-dunkel.webp)
 
-560 KB Download, keine Installation, unter 3 MB eigener Arbeitsspeicher, im Leerlauf keine messbare CPU-Last.
+570 KB Download, keine Installation, unter 3 MB eigener Arbeitsspeicher, im Leerlauf keine messbare CPU-Last.
 
 [`dingdong.exe` herunterladen](https://github.com/T-Philipp/dingDong/releases/latest/download/dingdong.exe) · Screenshots, Messwerte und Details in [`windows-client/README.md`](windows-client/README.md)
 

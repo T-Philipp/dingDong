@@ -83,6 +83,7 @@ pub fn render_all(dir: &Path) -> Result<(), String> {
         }
         // Online-Variante der Zeiten-Ansicht
         app.settings.source = Source::Online;
+        app.settings.changes.clear(); // Ausnahme kommt hier aus der Online-Liste
         app.flyout.view = View::Times;
         let height = flyout::layout(&app, flyout_now).height;
         gfx::render_png((flyout::WIDTH, height), DPI, &file("zeiten-online"), |canvas| flyout::draw(&app, canvas, flyout_now))?;

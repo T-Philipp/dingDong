@@ -43,9 +43,9 @@ Im hellen Windows-Design:
 | Eigener Arbeitsspeicher (privat) | 1,9 MB im Leerlauf, 2,5 MB während der Vorwarnung |
 | Arbeitsspeicher inklusive geteilter Windows-Bibliotheken | 12–13 MB |
 | CPU im Leerlauf | 0 ms in 60 s gemessen; zwischen den Terminen schläft der Prozess |
-| CPU während der Vorwarnung (1–2 Minuten pro Gong) | 0,6 s in 30 s, etwa 2 % eines Prozessorkerns |
+| CPU während der Vorwarnung (1–2 Minuten pro Gong) | 0,6–1,2 s in 30 s, etwa 2–4 % eines Prozessorkerns (schwankt mit dem Testrechner, 2.0.0 liegt gleichauf) |
 | Netzwerk | eine NTP-Abfrage am Tag, bei Online-Liste dazu eine kleine JSON alle 6 Stunden |
-| Download | 560 KB (davon 157 KB eingebauter Gong) |
+| Download | 570 KB (davon 157 KB eingebauter Gong) |
 
 Gemessen mit [`ci/measure.ps1`](ci/measure.ps1) auf einem Windows-Rechner von GitHub Actions (Windows Server 2025, virtuelle Maschine). Auf einem normalen PC sind die Werte ähnlich oder geringer.
 
