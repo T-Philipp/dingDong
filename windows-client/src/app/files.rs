@@ -2,7 +2,7 @@
 
 use super::state::{App, Files};
 use super::{gong, log, sync};
-use dingdong::schedule::{Slot, parse_times};
+use dingdong::schedule::Timetable;
 use dingdong::settings::Settings;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -29,11 +29,8 @@ impl Files {
     }
 }
 
-/// Liest die Einstellungen; legt die Datei mit Standardwerten an, falls sie fehlt.
+/// Liest die Einstellungen (fehlt die Datei: Standardwerte, Quelle noch offen).
 pub fn load_settings(files: &Files) -> (Settings, Option<SystemTime>) {
-    if !files.settings.exists() {
-        let _ = std::fs::write(&files.settings, Settings::default().to_ini());
-    }
     let settings = std::fs::read_to_string(&files.settings).map(|text| Settings::parse(&text)).unwrap_or_default();
     (settings, modified_at(&files.settings))
 }
@@ -50,18 +47,15 @@ pub fn reload_settings_if_changed(app: &mut App) {
         return;
     }
     let (settings, read_at) = load_settings(&app.files);
-    let url_changed = settings.url != app.settings.url;
-    let lead_changed = settings.lead_minutes != app.settings.lead_minutes;
+    let source_changed = settings.url != app.settings.url || settings.source != app.settings.source;
     app.settings = settings;
     app.settings_read_at = read_at;
     log::write("Einstellungen neu geladen");
-    if url_changed {
+    if source_changed {
         app.schedule.fetched_at = None;
         sync::fetch_times(app);
     }
-    if lead_changed {
-        gong::reschedule(app);
-    }
+    gong::reschedule(app);
 }
 
 fn modified_at(path: &Path) -> Option<SystemTime> {
@@ -69,8 +63,8 @@ fn modified_at(path: &Path) -> Option<SystemTime> {
 }
 
 /// Zuletzt erfolgreich geladene Zeiten (damit es auch ohne Internet funktioniert).
-pub fn read_cached_times(files: &Files) -> Vec<Slot> {
-    std::fs::read_to_string(&files.times_cache).map(|json| parse_times(&json)).unwrap_or_default()
+pub fn read_cached_times(files: &Files) -> Timetable {
+    std::fs::read_to_string(&files.times_cache).map(|json| Timetable::parse(&json)).unwrap_or_default()
 }
 
 /// Ausgewählter Sound aus dem audio-Ordner, sonst der eingebaute Gong.

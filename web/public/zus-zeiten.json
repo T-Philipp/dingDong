@@ -1,10 +1,12 @@
 [
+  { "day": "Do", "start": "19:00" },
+  { "day": "Sa", "start": "16:00" },
+
+  { "date": "2027-04-20", "start": "19:00", "note": "Dienstwoche" },
   {
-    "day": "Do",
-    "time": "18:58:00"
-  },
-  {
-    "day": "Sa",
-    "time": "15:58:00"
+    "date": "2027-04-22",
+    "start": "19:00",
+    "skip": true,
+    "note": "Dienstwoche"
   }
 ]

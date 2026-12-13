@@ -62,6 +62,43 @@ pub fn format_until(delta: Ticks) -> String {
     }
 }
 
+/// Tag (Tage seit 01.01.1601) zu einem Kalenderdatum; `None` bei ungültigem Datum.
+pub fn day_from_date(year: i64, month: u32, day: u32) -> Option<i64> {
+    let valid = (1601..=9999).contains(&year) && (1..=12).contains(&month) && day >= 1 && day <= days_in_month(year, month);
+    valid.then(|| days_from_civil(year, month, day) + UNIX_EPOCH / DAY)
+}
+
+/// Kalenderdatum eines Tages (Tage seit 01.01.1601).
+pub fn date_of_day(day: i64) -> (i64, u32, u32) {
+    civil_from_days(day - UNIX_EPOCH / DAY)
+}
+
+/// Kurzdatum mit Wochentag, z. B. „Di 20.04.“.
+pub fn format_date(t: Ticks) -> String {
+    let (_, m, d) = date_of_day(t.div_euclid(DAY));
+    format!("{} {d:02}.{m:02}.", WEEKDAYS[weekday(t) as usize])
+}
+
+fn days_in_month(year: i64, month: u32) -> u32 {
+    match month {
+        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    }
+}
+
+/// Tage seit 01.01.1970 zu einem Kalenderdatum (Gegenstück zu `civil_from_days`).
+fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
+    let y = year - i64::from(month <= 2);
+    let era = y.div_euclid(400);
+    let yoe = y.rem_euclid(400);
+    let mp = (month as i64 + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day as i64 - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
 /// Datum und Uhrzeit für das Log, z. B. „2026-12-13 06:24:01“.
 pub fn format_timestamp(t: Ticks) -> String {
     let days = t.div_euclid(DAY) - UNIX_EPOCH / DAY; // Tage seit 01.01.1970
@@ -131,5 +168,24 @@ mod tests {
         assert_eq!(format_timestamp(UNIX_EPOCH), "1970-01-01 00:00:00");
         assert_eq!(format_timestamp(155_653 * DAY), "2027-03-02 00:00:00"); // nach dem 28.02.2027
         assert_eq!(format_timestamp(UNIX_EPOCH + 11_017 * DAY), "2000-03-01 00:00:00"); // Schaltjahr 2000
+    }
+
+    #[test]
+    fn dates_round_trip() {
+        assert_eq!(day_from_date(2026, 12, 12), Some(SATURDAY / DAY));
+        assert_eq!(day_from_date(1601, 1, 1), Some(0));
+        let tuesday = day_from_date(2027, 4, 20).unwrap();
+        assert_eq!(weekday(tuesday * DAY), 1);
+        assert_eq!(format_date(tuesday * DAY + 19 * HOUR), "Di 20.04.");
+        for day in [0, 140_000, 155_573, 158_000, 160_000] {
+            let (y, m, d) = date_of_day(day);
+            assert_eq!(day_from_date(y, m, d), Some(day));
+        }
+        assert_eq!(day_from_date(2027, 2, 29), None);
+        assert_eq!(day_from_date(2028, 2, 29).map(date_of_day), Some((2028, 2, 29)));
+        assert_eq!(day_from_date(2027, 13, 1), None);
+        assert_eq!(day_from_date(2027, 4, 31), None);
+        assert_eq!(day_from_date(99_999_999, 1, 1), None);
+        assert_eq!(day_from_date(1600, 12, 31), None);
     }
 }

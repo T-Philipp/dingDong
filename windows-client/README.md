@@ -8,12 +8,23 @@ Kleine Tray-App, die vor den Zusammenkünften pünktlich einen Gong abspielt und
 
 > **Windows-Warnung beim ersten Start:** Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“, weil die EXE nicht kostenpflichtig signiert ist. Dann auf **„Weitere Informationen“** und **„Trotzdem ausführen“** klicken. Die EXE wird von GitHub Actions direkt aus dem offenen Quellcode in diesem Repo gebaut, die [Build-Protokolle](https://github.com/T-Philipp/dingDong/actions/workflows/windows-client.yml) sind öffentlich einsehbar.
 
+### Sicherheit: Was steckt in der EXE?
+
+- **Offener Quellcode, öffentlich gebaut:** Die EXE entsteht ausschließlich in GitHub Actions aus genau diesem Repo. Niemand lädt sie von Hand hoch.
+- **Von GitHub signierter Herkunftsnachweis:** Zu jedem Release gibt es eine [Attestation](https://github.com/T-Philipp/dingDong/attestations), die belegt, aus welchem Commit und mit welchem Workflow die Datei gebaut wurde. Prüfen mit der [GitHub CLI](https://cli.github.com/): `gh attestation verify dingdong.exe -R T-Philipp/dingDong`
+- **Prüfsummen:** `SHA256SUMS.txt` im Release. Unter Windows vergleichen mit `Get-FileHash dingdong.exe`.
+- **Keine Rechte nötig:** keine Installation, keine Administratorrechte, kein Dienst. dingDong schreibt nur in den eigenen Ordner `%APPDATA%\dingDong` (Einstellungen, Log, Zwischenspeicher) und in den eigenen Autostart-Eintrag. Einzige Ausnahme: „Sound-Ordner öffnen“ legt auf Wunsch den Ordner `audio` neben der EXE an.
+- **Wenig Netzwerk:** nur die Zeitabfrage (NTP) und, falls eingestellt, die eigene Online-Liste. Keine Telemetrie, keine Werbung, keine Updates im Hintergrund.
+- **Eine einzige Abhängigkeit:** [`windows-sys`](https://crates.io/crates/windows-sys) von Microsoft, die reinen Windows-Schnittstellen.
+
 ## Auf einen Blick
 
-- **Läutet von selbst:** Die Zeiten kommen automatisch aus der Zeiten-JSON. Sommer- und Winterzeit sind berücksichtigt, ohne Internet gelten die zuletzt geladenen Zeiten.
+- **Läutet von selbst:** Ihr tragt einmal ein, wann eure Zusammenkünfte beginnen. Der Gong kommt 2 Minuten vorher (einstellbar). Sommer- und Winterzeit sind berücksichtigt.
+- **Ausnahmen ohne Umstellen:** Dienstwoche, Kongress oder ein verschobener Termin werden mit Datum eingetragen und erledigen sich danach von selbst.
+- **Am PC oder online:** Die Zeiten stehen entweder direkt am Saal-PC oder in einer Online-Liste (z. B. ein kostenloser GitHub-Gist), die ihr von zu Hause aus ändert.
 - **Erinnert vorher:** 1 oder 2 Minuten vor dem Gong erscheint ein Hinweisfenster mit Countdown und Drehregler. Es erscheint auf dem Bediener-Bildschirm, nie auf dem Beamer, und nimmt keinem anderen Programm den Fokus weg.
 - **Pünktlich:** Die PC-Uhr wird täglich per NTP geprüft. Geht sie falsch, gleicht dingDong das aus.
-- **Einfach für alle:** Ein Klick auf die Glocke zeigt den nächsten Gong. Mit „Aussetzen“ wird ein Termin übersprungen, etwa bei Kongress oder Kreisaufseherbesuch. Alles Technische liegt hinter dem Zahnrad.
+- **Einfach für alle:** Ein Klick auf die Glocke zeigt den nächsten Gong. Mit „Aussetzen“ wird ein Termin kurzfristig übersprungen. Alles Technische liegt hinter dem Zahnrad.
 - **Sparsam:** unter 3 MB eigener Arbeitsspeicher, im Leerlauf keine messbare CPU-Last (Zahlen unten).
 
 ## So sieht es aus
@@ -28,29 +39,59 @@ Kleine Tray-App, die vor den Zusammenkünften pünktlich einen Gong abspielt und
 
 ![Flyout: Hauptansicht und Einrichtung](docs/screenshots/flyout-dunkel.webp)
 
+![Zeiten am PC, Ausnahme eintragen, Online-Liste](docs/screenshots/zeiten-dunkel.webp)
+
 Im hellen Windows-Design:
 
 ![Hinweisfenster und Flyout im hellen Design](docs/screenshots/titel-hell.webp)
 
 ## Ressourcenverbrauch
 
-| | dingDong 2.0.1 |
+| | dingDong 2.1.0 |
 |---|---|
-| Eigener Arbeitsspeicher (privat) | 2,7 MB im Leerlauf, 3,8 MB während der Vorwarnung |
-| Arbeitsspeicher inklusive geteilter Windows-Bibliotheken | 16–17 MB |
+| Eigener Arbeitsspeicher (privat) | 1,9 MB im Leerlauf, 2,5 MB während der Vorwarnung |
+| Arbeitsspeicher inklusive geteilter Windows-Bibliotheken | 12–13 MB |
 | CPU im Leerlauf | 0 ms in 60 s gemessen; zwischen den Terminen schläft der Prozess |
-| CPU während der Vorwarnung (1–2 Minuten pro Gong) | 0,5 s in 30 s, etwa 1,7 % eines Prozessorkerns |
-| Netzwerk | eine kleine JSON alle 6 Stunden, eine NTP-Abfrage am Tag |
-| Download | 530 KB (davon 157 KB eingebauter Gong) |
+| CPU während der Vorwarnung (1–2 Minuten pro Gong) | 0,6–1,2 s in 30 s, etwa 2–4 % eines Prozessorkerns (schwankt mit dem Testrechner, 2.0.0 liegt gleichauf) |
+| Netzwerk | eine NTP-Abfrage am Tag, bei Online-Liste dazu eine kleine JSON alle 6 Stunden |
+| Download | 570 KB (davon 157 KB eingebauter Gong) |
 
 Gemessen mit [`ci/measure.ps1`](ci/measure.ps1) auf einem Windows-Rechner von GitHub Actions (Windows Server 2025, virtuelle Maschine). Auf einem normalen PC sind die Werte ähnlich oder geringer.
+
+## Zeiten einrichten
+
+Beim ersten Start fragt dingDong, woher die Zeiten kommen sollen:
+
+![Begrüßung beim ersten Start](docs/screenshots/willkommen-dunkel.webp)
+
+**Hier am PC eintragen** ist am einfachsten: Wochentag und Beginn per Klick oder Mausrad einstellen, eine Tastatur braucht es nicht. Ändern geht dann aber nur am Saal-PC.
+
+**Online-Liste verwenden**, wenn ihr Zeiten von zu Hause aus ändern wollt:
+
+1. Im [Zeiten-Baukasten](https://dingdong.tavra.de/baukasten/) Termine und Ausnahmen zusammenklicken und das Ergebnis kopieren. Die Seite speichert nichts.
+2. Auf [gist.github.com](https://gist.github.com/) (kostenloses GitHub-Konto) einen „secret gist“ mit dem Dateinamen `zeiten.json` anlegen und das Ergebnis einfügen.
+3. Die Adresse der Gist-Seite kopieren und am Saal-PC unter Zahnrad › **Zeiten und Ausnahmen** › **Online** › **Adresse aus Zwischenablage einfügen** übernehmen. dingDong macht daraus selbst die Adresse, die immer die neueste Fassung liefert.
+
+Änderungen am Gist kommen beim Start, alle 6 Stunden und über „Jetzt neu laden“ am Saal-PC an. GitHub braucht dafür manchmal ein paar Minuten. Ausnahmen lassen sich zusätzlich auch am PC eintragen, z. B. wenn kurzfristig jemand im Saal reagieren muss.
+
+Die Liste ist eine kleine JSON. Gespeichert wird der **Beginn** der Zusammenkunft. Eine Verschiebung sind zwei Einträge: Der alte Termin fällt aus (`"skip": true`), der neue kommt dazu.
+
+```json
+[
+  { "day": "Do", "start": "19:00" },
+  { "day": "Sa", "start": "16:00" },
+  { "date": "2027-04-20", "start": "19:00", "note": "Dienstwoche" },
+  { "date": "2027-04-22", "start": "19:00", "skip": true, "note": "Dienstwoche" }
+]
+```
 
 ## Bedienung
 
 Ein Klick (links oder rechts) auf die Glocke im Infobereich öffnet das Flyout. Ein Klick daneben oder Esc schließt es.
 
-- **Hauptansicht:** nächster Gong mit Restzeit, alle Zeiten, **Jetzt abspielen** und **Aussetzen**. Aussetzen überspringt den nächsten Termin, z. B. bei Kongress oder Kreisaufseherbesuch. „Doch läuten“ nimmt es zurück. Unten zeigt die Statuszeile, ob die Zeiten aktuell sind.
-- **Einrichtung (Zahnrad):** Vorwarnung (1 Min, 2 Min, aus), Sound (eingebauter Gong `Schulgong-freundlich.mp3` oder MP3/WAV aus dem Ordner `audio` neben der EXE), Mit Windows starten (wird beim ersten Start automatisch eingeschaltet), Probelauf, Zeiten aktualisieren, `settings.ini`, Sound-Ordner, Log und Beenden mit Rückfrage.
+- **Hauptansicht:** nächster Gong mit Restzeit und Beginn, die wöchentlichen Termine, **Jetzt abspielen** und **Aussetzen**. Aussetzen überspringt den nächsten Termin, „Doch läuten“ nimmt es zurück. Ist der nächste Termin eine Ausnahme, steht der Anlass dabei. Unten zeigt die Statuszeile, ob die Zeiten aktuell sind.
+- **Einrichtung (Zahnrad):** Zeiten und Ausnahmen (Quelle, Termine, Gong vor Beginn 1/2/3 Min, Ausnahmen), Vorwarnung (1 Min, 2 Min, aus), Sound (eingebauter Gong `Schulgong-freundlich.mp3` oder MP3/WAV aus dem Ordner `audio` neben der EXE), Mit Windows starten (wird beim ersten Start automatisch eingeschaltet), Probelauf, `settings.ini`, Sound-Ordner, Log und Beenden mit Rückfrage.
+- **Ausnahme hinzufügen:** kommenden Termin wählen, dann **Verschieben** (neuer Tag und Beginn) oder **Fällt aus**, dazu der Anlass. Vergangene Ausnahmen räumt dingDong selbst weg.
 
 Das Tray-Icon passt sich an helle und dunkle Taskleisten an. Während der Vorwarnung wird daraus eine klingelnde Glocke in Akzentfarbe.
 
@@ -68,11 +109,11 @@ War der PC zum Gong-Zeitpunkt aus oder im Standby, wird nichts nachgeholt. `ding
 
 Alles liegt unter `%AppData%\dingDong\`:
 
-- `settings.ini`: `url`, `sound`, `vorlauf`. Änderungen übernimmt die App ohne Neustart.
-- `zeiten.json`: letzte erfolgreich geladene Zeiten. Damit funktioniert die App auch ohne Internet.
+- `settings.ini`: `quelle` (hier/online), `url`, `termin`, `ausnahme`, `gong_vor_beginn`, `sound`, `vorlauf`, mit Erklärungen in der Datei. Änderungen übernimmt die App ohne Neustart.
+- `zeiten.json`: zuletzt geladene Online-Liste. Damit funktioniert die App auch ohne Internet.
 - `dingdong.log`: kurzes Protokoll, wird ab 128 KB geleert.
 
-Die Zeiten werden alle 6 Stunden, nach dem Aufwachen aus dem Standby und auf Wunsch aktualisiert. Die PC-Uhr wird einmal täglich per NTP geprüft. Weicht sie ab, gleicht die App das intern aus und läutet trotzdem pünktlich. Die Zeiten gelten in der Zeitzone des PCs, Sommer- und Winterzeit eingeschlossen.
+Eine Online-Liste wird beim Start, alle 6 Stunden, nach dem Aufwachen aus dem Standby und auf Wunsch neu geladen. Die PC-Uhr wird einmal täglich per NTP geprüft. Weicht sie ab, gleicht die App das intern aus und läutet trotzdem pünktlich. Die Zeiten gelten in der Zeitzone des PCs, Sommer- und Winterzeit eingeschlossen.
 
 ## Bauen
 

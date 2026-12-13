@@ -147,6 +147,10 @@ fn on_flyout_message(m: &Message) -> Option<isize> {
         window::WM_MOUSELEAVE => {
             with_app(|app| flyout::on_hover(app, None));
         }
+        window::WM_MOUSEWHEEL => {
+            let (direction, (x, y)) = m.wheel();
+            with_app(|app| flyout::on_wheel(app, direction, x, y));
+        }
         window::WM_LBUTTONUP => {
             let (x, y) = m.mouse_position();
             if let Some((followup, main)) = with_app(|app| flyout::on_click(app, x, y).map(|f| (f, app.windows.main))).flatten() {

@@ -18,7 +18,7 @@ Eine Anleitung zum Löten gibt es [bei Waveshare](https://www.waveshare.com/wiki
 
 Daten, die sich ändern können, liegen nicht auf dem Pico, sondern werden regelmäßig von einem Webserver geholt:
 
-- **Zusammenkunftszeiten** als JSON-Datei, z. B. `https://dingdong.tavra.de/zus-zeiten.json`
+- **Zusammenkunftszeiten** als JSON-Datei, z. B. `https://dingdong.tavra.de/zus-zeiten.json` (altes Format mit Gongzeiten `"time"`; die Live-Datei nutzt seit Windows-Client 2.1.0 Beginnzeiten `"start"`, die der Pico nicht versteht)
 - **Aktuelle lokale Zeit** über eine kleine API, z. B. `https://dingdong.tavra.de/time` (Zeitzone `Europe/Berlin`). CircuitPython kennt keine Zeitzonen; das auszulagern war der Weg mit dem geringsten Fehlerpotenzial.
 
 Beide Endpunkte stellt der [Web-Teil](../web/) bereit. Du kannst sie gern mitnutzen oder selbst hosten.

@@ -7,7 +7,7 @@ use crate::win::audio::Player;
 use crate::win::tray::Tray;
 use crate::win::{HICON, HWND};
 use dingdong::clock::Ticks;
-use dingdong::schedule::Slot;
+use dingdong::schedule::{Occurrence, Timetable};
 use dingdong::settings::Settings;
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -58,13 +58,27 @@ pub struct Notice {
 }
 
 pub struct Schedule {
-    pub slots: Vec<Slot>,
+    /// Zuletzt geladene Online-Liste (bei Quelle „online“)
+    pub online: Timetable,
     /// Zeitpunkt des letzten erfolgreichen Abrufs (None = Zeiten nur aus dem Zwischenspeicher)
     pub fetched_at: Option<Ticks>,
-    pub next_gong: Option<Ticks>,
+    /// Der letzte Abruf ist fehlgeschlagen.
+    pub fetch_failed: bool,
+    /// Nächster Termin (Gong, Beginn, ggf. Anlass)
+    pub next: Option<Occurrence>,
     /// Zuletzt gespielter, verpasster oder ausgesetzter Gong. Frühere Termine zählen nicht mehr.
     pub handled_until: Ticks,
     pub skipped: Option<Skip>,
+}
+
+impl Schedule {
+    pub fn new(online: Timetable) -> Schedule {
+        Schedule { online, fetched_at: None, fetch_failed: false, next: None, handled_until: 0, skipped: None }
+    }
+
+    pub fn next_gong(&self) -> Option<Ticks> {
+        self.next.as_ref().map(|o| o.gong_at)
+    }
 }
 
 /// Ein ausgesetzter Gong, den „Doch läuten“ zurücknehmen kann.
@@ -115,6 +129,41 @@ pub struct FlyoutState {
     pub autostart: bool,
     /// Sounds im audio-Ordner (beim Öffnen eingelesen)
     pub sounds: Vec<String>,
+    /// Entwurf in der Ansicht „Ausnahme hinzufügen“
+    pub draft: Option<Draft>,
+    /// Kurzer Hinweis in der Zeiten-Ansicht (z. B. „Keine Adresse in der Zwischenablage“)
+    pub hint: Option<String>,
+}
+
+/// Ausnahme, die gerade im Flyout zusammengestellt wird.
+pub struct Draft {
+    /// Kommende Termine zur Auswahl (beim Öffnen berechnet)
+    pub choices: Vec<Occurrence>,
+    /// Gewählter Termin (Index in `choices`)
+    pub chosen: usize,
+    /// true = verschieben, false = fällt aus
+    pub moved: bool,
+    /// Neuer Beginn (Datum und Uhrzeit) beim Verschieben
+    pub new_start: Ticks,
+    /// Index in `ui::flyout::NOTES`
+    pub note: usize,
+}
+
+impl FlyoutState {
+    pub fn new() -> FlyoutState {
+        FlyoutState {
+            visible: false,
+            hidden_at_ms: 0,
+            view: View::Main,
+            hover: None,
+            sound_list_open: false,
+            confirm_exit: false,
+            autostart: false,
+            sounds: Vec::new(),
+            draft: None,
+            hint: None,
+        }
+    }
 }
 
 pub struct Look {

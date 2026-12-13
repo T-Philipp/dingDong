@@ -2,9 +2,9 @@
 
 use super::{HWND, wide};
 use std::ptr::{null, null_mut};
-use windows_sys::Win32::Foundation::RECT;
+use windows_sys::Win32::Foundation::{POINT, RECT};
 use windows_sys::Win32::Graphics::Dwm::{DWMWA_BORDER_COLOR, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DwmSetWindowAttribute};
-use windows_sys::Win32::Graphics::Gdi::InvalidateRect;
+use windows_sys::Win32::Graphics::Gdi::{InvalidateRect, ScreenToClient};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
 
@@ -14,7 +14,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging as wm;
 
 pub use wm::{
     MA_NOACTIVATE, WM_ACTIVATE, WM_APP, WM_DESTROY, WM_DPICHANGED, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONUP, WM_MOUSEACTIVATE,
-    WM_MOUSEMOVE, WM_PAINT, WM_POWERBROADCAST, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMECHANGE, WM_TIMER,
+    WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_PAINT, WM_POWERBROADCAST, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMECHANGE, WM_TIMER,
 };
 
 /// Fensterhandle, das an einen Hintergrund-Thread übergeben werden darf.
@@ -46,6 +46,16 @@ impl Message {
         let x = (self.lparam & 0xFFFF) as u16 as i16 as i32;
         let y = ((self.lparam >> 16) & 0xFFFF) as u16 as i16 as i32;
         (x, y)
+    }
+
+    /// Bei WM_MOUSEWHEEL: Richtung (+1 = vom Benutzer weg/hoch, −1 = runter) und
+    /// Mausposition in Fensterkoordinaten (Windows liefert Bildschirmkoordinaten).
+    pub fn wheel(&self) -> (i32, (i32, i32)) {
+        let delta = ((self.wparam >> 16) & 0xFFFF) as u16 as i16;
+        let (x, y) = self.mouse_position();
+        let mut point = POINT { x, y };
+        unsafe { ScreenToClient(self.hwnd, &mut point) };
+        (if delta > 0 { 1 } else { -1 }, (point.x, point.y))
     }
 
     /// Bei WM_SETTINGCHANGE: Name der geänderten Einstellung (z. B. „ImmersiveColorSet“).

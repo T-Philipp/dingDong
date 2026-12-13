@@ -23,7 +23,9 @@ jobs:
   preview:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # Ergebnisse werden mit eigenem Token gepusht
 
       - name: Ausgabeordner
         shell: pwsh
@@ -49,6 +51,7 @@ jobs:
         run: |
           Start-Process "$env:RUNNER_TEMP\out\dingdong.exe" -ArgumentList '--screenshots', "$env:RUNNER_TEMP\out\raw" -Wait
           if (Test-Path "$env:RUNNER_TEMP\out\raw\fehler.txt") { Get-Content "$env:RUNNER_TEMP\out\raw\fehler.txt"; exit 1 }
+          if (-not (Test-Path "$env:RUNNER_TEMP\out\raw\flyout-dunkel.png")) { Write-Error "Screenshot-Modus ohne Ergebnis (Absturz?)"; exit 1 }
           python -m pip install --quiet pillow
           python windows-client/docs/compose.py "$env:RUNNER_TEMP\out\raw" "$env:RUNNER_TEMP\out\docs"
 
@@ -82,4 +85,3 @@ jobs:
           git commit -qm "Prüfung $env:GITHUB_SHA"
           $remote = "https://x-access-token:$env:TOKEN@github.com/$env:GITHUB_REPOSITORY"
           git push -f -q $remote HEAD:refs/ci/output
-          git push -q $remote --delete ci-output 2>$null  # alter Ergebnis-Branch, falls noch vorhanden

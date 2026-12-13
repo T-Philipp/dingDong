@@ -142,4 +142,13 @@ pub mod glyph {
     pub const FILE: &str = "\u{E8A5}";
     pub const FOLDER: &str = "\u{E838}";
     pub const LOG: &str = "\u{E9F9}";
+    pub const CALENDAR: &str = "\u{E787}";
+    pub const ADD: &str = "\u{E710}";
+    pub const REMOVE: &str = "\u{E738}";
+    pub const DELETE: &str = "\u{E74D}";
+    pub const PASTE: &str = "\u{E77F}";
+    pub const GLOBE: &str = "\u{E774}";
+    pub const EDIT: &str = "\u{E70F}";
+    pub const CHEVRON_LEFT: &str = "\u{E76B}";
+    pub const CHEVRON_RIGHT: &str = "\u{E76C}";
 }
