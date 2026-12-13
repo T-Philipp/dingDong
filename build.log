@@ -1,0 +1,76 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded windows-link v0.101.0
+  Downloaded windows-sys v0.101.0
+   Compiling windows-link v0.101.0
+   Compiling windows-sys v0.101.0
+   Compiling dingdong v2.1.0 (D:\a\dingDong\dingDong\windows-client)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.25s
+     Running unittests src\lib.rs (target\debug\build\dingdong/9b0c83a21d3d15a7\out\dingdong-9b0c83a21d3d15a7.exe)
+
+running 41 tests
+test clock::tests::countdown_rounds_up ... ok
+test clock::tests::dates_round_trip ... ok
+test clock::tests::times_and_days ... ok
+test clock::tests::timestamp_is_calendar_date ... ok
+test clock::tests::until_in_words ... ok
+test clock::tests::weekday_counts_from_monday_1601 ... ok
+test motion::tests::knob_turns_from_zero_to_forty_percent ... ok
+test motion::tests::phase_wraps ... ok
+test motion::tests::waves_grow_and_fade ... ok
+test ntp::tests::empty_reply_is_rejected ... ok
+test ntp::tests::reply_timestamp_is_decoded ... ok
+test ntp::tests::request_is_client_mode ... ok
+test schedule::tests::date_helpers ... ok
+test schedule::tests::crossing_midnight ... ok
+test schedule::tests::far_away_addition_and_skip_of_wrong_time ... ok
+test schedule::tests::added_meeting_can_be_cancelled ... ok
+test schedule::tests::gong_comes_before_start ... ok
+test schedule::tests::move_to_same_time_changes_nothing ... ok
+test schedule::tests::handled_gong_is_skipped ... ok
+test schedule::tests::moved_meeting ... ok
+test schedule::tests::no_entries_no_gong ... ok
+test schedule::tests::pairs_moves_with_same_note ... ok
+test schedule::tests::parses_weekly_entries ... ok
+test schedule::tests::parses_changes ... ok
+test schedule::tests::skips_broken_entries ... ok
+test schedule::tests::weekly_one_week_ahead ... ok
+test schedule::tests::upcoming_lists_in_order ... ok
+test settings::tests::defaults_for_empty_or_unknown ... ok
+test settings::tests::minutes_are_capped_and_validated ... ok
+test settings::tests::old_settings_keep_their_url ... ok
+test settings::tests::past_changes_are_dropped ... ok
+test tray_icon::tests::bell_is_symmetric_and_inside ... ok
+test settings::tests::round_trip ... ok
+test tray_icon::tests::clapper_is_accent_and_waves_only_when_ringing ... ok
+test tray_icon::tests::clapper_keeps_a_gap_to_the_rim ... ok
+test tray_icon::tests::thick_lines_sit_on_pixel_edges ... ok
+test tray_icon::tests::thin_lines_sit_on_pixel_centers ... ok
+test url::tests::gist_urls_point_to_latest_version ... ok
+test url::tests::http_with_port_without_path ... ok
+test url::tests::https_with_path ... ok
+test url::tests::rejects_other_schemes_and_garbage ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src\main.rs (target\debug\build\dingdong/d81e351575df58a2\out\dingdong-d81e351575df58a2.exe)
+
+running 1 test
+test app::flyout::tests::time_steps_by_five_minutes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dingdong
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Checking windows-link v0.101.0
+    Checking windows-sys v0.101.0
+    Checking dingdong v2.1.0 (D:\a\dingDong\dingDong\windows-client)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.28s
+   Compiling windows-link v0.101.0
+   Compiling windows-sys v0.101.0
+   Compiling dingdong v2.1.0 (D:\a\dingDong\dingDong\windows-client)
+    Finished `release` profile [optimized] target(s) in 11.91s

@@ -1,0 +1,11 @@
+version;zustand;arbeitsspeicher_mb;privat_mb;module;gdiplus_geladen;cpu_ms
+2.0.0;leerlauf;17.12;3.07;51;True;16
+2.0.0;leerlauf_60s_cpu;16.97;2.84;51;True;0
+2.0.0;flyout_offen;16.97;2.84;51;True;16
+2.0.0;nach_flyout;16.97;2.84;51;True;16
+2.0.0;vorwarnung_30s_cpu (fenster sichtbar: False);18.07;3.62;51;True;1125
+neu;leerlauf;11.89;1.91;34;True;16
+neu;leerlauf_60s_cpu;11.83;1.81;34;True;0
+neu;flyout_offen;11.83;1.81;34;True;16
+neu;nach_flyout;11.83;1.81;34;True;16
+neu;vorwarnung_30s_cpu (fenster sichtbar: False);13.25;2.55;35;True;687

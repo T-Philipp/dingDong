@@ -1,0 +1,8 @@
+Termine: [{"day":"So","start":"11:04:15"},{"day":"So","start":"11:03:35"},{"date":"2026-12-13","start":"11:03:35","skip":true,"note":"Test"}]
+OK   Zeiten vom Server geladen und zwischengespeichert
+OK   Vor der Vorwarnzeit kein Hinweisfenster
+OK   Ausgefallener Termin ignoriert (5 s vor der Vorwarnung noch kein Fenster)
+OK   Vorwarnung 2 Minuten vorher sichtbar
+OK   Gong zum Termin ausgelöst (abgespielt oder Audiofehler gemeldet)
+Hinweis: Runner ohne Audiogerät, Fehlermeldung statt Ton
+OK   Prozess läuft weiter

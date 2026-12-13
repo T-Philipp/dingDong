@@ -1,0 +1,44 @@
+Screenshot dunkel-a1-vorwarnung
+Screenshot dunkel-a2-vorwarnung-regler
+dingDongPopup bei 632,544 - 1012,708
+Screenshot dunkel-a3-kompakt
+Screenshot dunkel-a4-bereit
+Screenshot dunkel-a5-probelauf-beendet
+Screenshot dunkel-b1-schon-aufgedreht
+Screenshot dunkel-c1-flyout
+dingDongFlyout bei 692,461 - 1012,708
+Screenshot dunkel-c2-ausgesetzt
+dingDongFlyout bei 692,461 - 1012,708
+dingDongFlyout bei 692,461 - 1012,708
+Screenshot dunkel-c3-einrichtung
+dingDongFlyout bei 692,300 - 1012,708
+Screenshot dunkel-c4-sound-liste
+dingDongFlyout bei 692,258 - 1012,708
+dingDongFlyout bei 692,300 - 1012,708
+Screenshot dunkel-c5-zeiten
+Screenshot dunkel-c6-mausrad
+Mausrad: termin=Do 19:05, termin=Sa 16:00
+Screenshot dunkel-d1-willkommen
+Begrüßung sichtbar: True
+Screenshot hell-a1-vorwarnung
+Screenshot hell-a2-vorwarnung-regler
+dingDongPopup bei 632,544 - 1012,708
+Screenshot hell-a3-kompakt
+Screenshot hell-a4-bereit
+Screenshot hell-a5-probelauf-beendet
+Screenshot hell-b1-schon-aufgedreht
+Screenshot hell-c1-flyout
+dingDongFlyout bei 692,461 - 1012,708
+Screenshot hell-c2-ausgesetzt
+dingDongFlyout bei 692,461 - 1012,708
+dingDongFlyout bei 692,461 - 1012,708
+Screenshot hell-c3-einrichtung
+dingDongFlyout bei 692,300 - 1012,708
+Screenshot hell-c4-sound-liste
+dingDongFlyout bei 692,258 - 1012,708
+dingDongFlyout bei 692,300 - 1012,708
+Screenshot hell-c5-zeiten
+Screenshot hell-c6-mausrad
+Mausrad: termin=Do 19:05, termin=Sa 16:00
+Screenshot hell-d1-willkommen
+Begrüßung sichtbar: True
