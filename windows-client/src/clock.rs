@@ -64,7 +64,7 @@ pub fn format_until(delta: Ticks) -> String {
 
 /// Tag (Tage seit 01.01.1601) zu einem Kalenderdatum; `None` bei ungültigem Datum.
 pub fn day_from_date(year: i64, month: u32, day: u32) -> Option<i64> {
-    let valid = (1..=12).contains(&month) && day >= 1 && day <= days_in_month(year, month);
+    let valid = (1601..=9999).contains(&year) && (1..=12).contains(&month) && day >= 1 && day <= days_in_month(year, month);
     valid.then(|| days_from_civil(year, month, day) + UNIX_EPOCH / DAY)
 }
 
@@ -185,5 +185,7 @@ mod tests {
         assert_eq!(day_from_date(2028, 2, 29).map(date_of_day), Some((2028, 2, 29)));
         assert_eq!(day_from_date(2027, 13, 1), None);
         assert_eq!(day_from_date(2027, 4, 31), None);
+        assert_eq!(day_from_date(99_999_999, 1, 1), None);
+        assert_eq!(day_from_date(1600, 12, 31), None);
     }
 }
