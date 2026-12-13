@@ -2,7 +2,7 @@
 name = "dingdong"
 version = "2.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.97"
 description = "Tray-App, die vor den Zusammenkünften einen Gong abspielt"
 license = "GPL-3.0"
 publish = false

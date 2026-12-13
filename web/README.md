@@ -40,6 +40,7 @@ Der archivierte Pico versteht nur das alte Format mit Gongzeiten (`"time"`), nic
 
 ```sh
 cd web
+# Node.js 26 (LTS) oder neuer
 npm install
 npm run dev     # Entwicklungsserver
 npm run check   # Typprüfung, Tests und Produktions-Build

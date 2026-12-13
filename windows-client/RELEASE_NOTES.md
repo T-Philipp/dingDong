@@ -15,4 +15,6 @@
 
 `dingdong.exe` reicht. `dingdong-win.zip` enthält zusätzlich den Ordner `audio` mit weiteren Gong-Sounds.
 
+**Echtheit prüfen:** `SHA256SUMS.txt` enthält die Prüfsummen. Dazu gibt es einen von GitHub signierten Herkunftsnachweis, der belegt, dass die Dateien von GitHub Actions aus diesem Repo gebaut wurden: `gh attestation verify dingdong.exe -R T-Philipp/dingDong`
+
 Windows zeigt beim ersten Start eventuell „Der Computer wurde durch Windows geschützt“, weil die EXE nicht kostenpflichtig signiert ist. Dann auf **„Weitere Informationen“** und **„Trotzdem ausführen“** klicken. Die EXE wird von GitHub Actions direkt aus dem Quellcode in diesem Repo gebaut.

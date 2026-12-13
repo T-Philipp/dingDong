@@ -8,6 +8,15 @@ Kleine Tray-App, die vor den Zusammenkünften pünktlich einen Gong abspielt und
 
 > **Windows-Warnung beim ersten Start:** Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“, weil die EXE nicht kostenpflichtig signiert ist. Dann auf **„Weitere Informationen“** und **„Trotzdem ausführen“** klicken. Die EXE wird von GitHub Actions direkt aus dem offenen Quellcode in diesem Repo gebaut, die [Build-Protokolle](https://github.com/T-Philipp/dingDong/actions/workflows/windows-client.yml) sind öffentlich einsehbar.
 
+### Sicherheit: Was steckt in der EXE?
+
+- **Offener Quellcode, öffentlich gebaut:** Die EXE entsteht ausschließlich in GitHub Actions aus genau diesem Repo. Niemand lädt sie von Hand hoch.
+- **Von GitHub signierter Herkunftsnachweis:** Zu jedem Release gibt es eine [Attestation](https://github.com/T-Philipp/dingDong/attestations), die belegt, aus welchem Commit und mit welchem Workflow die Datei gebaut wurde. Prüfen mit der [GitHub CLI](https://cli.github.com/): `gh attestation verify dingdong.exe -R T-Philipp/dingDong`
+- **Prüfsummen:** `SHA256SUMS.txt` im Release. Unter Windows vergleichen mit `Get-FileHash dingdong.exe`.
+- **Keine Rechte nötig:** keine Installation, keine Administratorrechte, kein Dienst. dingDong schreibt nur in den eigenen Ordner `%APPDATA%\dingDong` (Einstellungen, Log, Zwischenspeicher) und in den eigenen Autostart-Eintrag. Einzige Ausnahme: „Sound-Ordner öffnen“ legt auf Wunsch den Ordner `audio` neben der EXE an.
+- **Wenig Netzwerk:** nur die Zeitabfrage (NTP) und, falls eingestellt, die eigene Online-Liste. Keine Telemetrie, keine Werbung, keine Updates im Hintergrund.
+- **Eine einzige Abhängigkeit:** [`windows-sys`](https://crates.io/crates/windows-sys) von Microsoft, die reinen Windows-Schnittstellen.
+
 ## Auf einen Blick
 
 - **Läutet von selbst:** Ihr tragt einmal ein, wann eure Zusammenkünfte beginnen. Der Gong kommt 2 Minuten vorher (einstellbar). Sommer- und Winterzeit sind berücksichtigt.
