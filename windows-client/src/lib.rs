@@ -6,9 +6,9 @@
 //! Überblick: siehe ARCHITEKTUR.md.
 
 pub mod clock;
-pub mod ico;
 pub mod motion;
 pub mod ntp;
 pub mod schedule;
 pub mod settings;
+pub mod tray_icon;
 pub mod url;

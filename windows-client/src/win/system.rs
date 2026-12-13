@@ -8,9 +8,11 @@ use windows_sys::Win32::Foundation::{ERROR_ALREADY_EXISTS, FILETIME, GetLastErro
 use windows_sys::Win32::System::SystemInformation::{GetLocalTime, GetTickCount64};
 use windows_sys::Win32::System::Threading::CreateMutexW;
 use windows_sys::Win32::System::Time::SystemTimeToFileTime;
-use windows_sys::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForSystem, SetProcessDpiAwarenessContext};
+use windows_sys::Win32::UI::HiDpi::{
+    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForSystem, GetDpiForWindow, GetSystemMetricsForDpi, SetProcessDpiAwarenessContext,
+};
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
-use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSMICON, SPI_GETWORKAREA, SW_SHOWNORMAL, SystemParametersInfoW};
+use windows_sys::Win32::UI::WindowsAndMessaging::{SM_CXSMICON, SPI_GETWORKAREA, SW_SHOWNORMAL, SystemParametersInfoW};
 
 /// Lokale Wanduhrzeit der PC-Uhr in Ticks.
 pub fn local_now() -> Ticks {
@@ -48,9 +50,11 @@ pub fn system_dpi() -> u32 {
     unsafe { GetDpiForSystem() }.max(96)
 }
 
-/// Kantenlänge kleiner Icons (Tray) in Pixeln.
-pub fn small_icon_size() -> i32 {
-    unsafe { GetSystemMetrics(SM_CXSMICON) }.max(16)
+/// Kantenlänge kleiner Icons (Tray) in Pixeln für die aktuelle Skalierung des Bildschirms,
+/// auf dem `hwnd` liegt (16 bei 100 %, 20 bei 125 %, 24 bei 150 % …).
+pub fn small_icon_size(hwnd: HWND) -> u32 {
+    let dpi = unsafe { GetDpiForWindow(hwnd) }.max(96);
+    unsafe { GetSystemMetricsForDpi(SM_CXSMICON, dpi) }.max(16) as u32
 }
 
 /// Arbeitsbereich des Hauptmonitors (ohne Taskleiste) in Pixeln: (links, oben, rechts, unten).

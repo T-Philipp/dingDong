@@ -294,8 +294,10 @@ pub fn update_tray(app: &App) {
 }
 
 fn tray_icon(app: &App) -> crate::win::HICON {
-    let ringing = matches!(app.phase, Phase::Warning(_) | Phase::Playing);
-    app.tray_icons.pick(ringing, app.look.taskbar_dark)
+    match app.phase {
+        Phase::Warning(_) | Phase::Playing => app.tray_icons.ringing,
+        _ => app.tray_icons.quiet,
+    }
 }
 
 fn tray_tooltip(app: &App) -> String {

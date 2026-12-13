@@ -86,8 +86,15 @@ fn on_main_message(m: &Message) -> Option<isize> {
             with_app(|app| app.player.finished());
             window::quit();
         }
+        window::WM_DPICHANGED => {
+            with_app(super::rebuild_tray_icons); // andere Skalierung → Symbol neu zeichnen
+            return None;
+        }
         id if Some(&id) == TASKBAR_CREATED.get() => {
-            with_app(|app| gong::show_tray(app));
+            with_app(|app| {
+                super::rebuild_tray_icons(app);
+                gong::show_tray(app);
+            });
         }
         _ => return None,
     }

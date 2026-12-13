@@ -80,17 +80,10 @@ pub struct Windows {
     pub flyout: HWND,
 }
 
-/// Tray-Symbole: [dunkle Taskleiste, helle Taskleiste] × [normal, klingelnd].
+/// Tray-Symbole für die aktuelle Größe und Taskleistenfarbe: ruhig und klingelnd.
 pub struct TrayIcons {
-    pub normal: [HICON; 2],
-    pub ringing: [HICON; 2],
-}
-
-impl TrayIcons {
-    pub fn pick(&self, ringing: bool, dark_taskbar: bool) -> HICON {
-        let set = if ringing { &self.ringing } else { &self.normal };
-        set[if dark_taskbar { 0 } else { 1 }]
-    }
+    pub quiet: HICON,
+    pub ringing: HICON,
 }
 
 /// Alle Dateien liegen unter %APPDATA%\dingDong, Zusatz-Sounds neben der EXE.

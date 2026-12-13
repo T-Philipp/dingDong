@@ -5,7 +5,7 @@ Kurzer Überblick für alle, die den Code ändern wollen, ob Mensch oder KI.
 ## Grundsätze
 
 - **Ressourcenschonend:** Zwischen den Terminen schläft der Prozess. Kein Polling, höchstens ein Weckruf pro Stunde. Animiert wird nur in den 1–2 Minuten vor dem Gong.
-- **Eine EXE, nichts zu installieren:** Gong und Icons sind eingebettet, die C-Laufzeit ist statisch gelinkt.
+- **Eine EXE, nichts zu installieren:** Der Gong ist eingebettet, das Tray-Symbol wird als Vektorgrafik zur Laufzeit gezeichnet, die C-Laufzeit ist statisch gelinkt.
 - **Einzige Abhängigkeit:** `windows-sys`, Microsofts offizielle Deklarationen der Windows-API. Sie enthält nur Namen und Typen, keinen Code.
 - **`unsafe` nur in `src/win/`:** Alles andere ist normales, sicheres Rust.
 - **Bezeichner englisch, Kommentare und Texte deutsch.**
@@ -20,7 +20,8 @@ src/
 ├── settings.rs   settings.ini lesen/schreiben
 ├── ntp.rs        PC-Uhr per NTP prüfen
 ├── motion.rs     Animationen (Drehregler, Schallwellen) als reine Funktionen
-├── url.rs, ico.rs
+├── tray_icon.rs  Tray-Glocke als Vektorgrafik, pixelgenau für jede Skalierung
+├── url.rs
 │
 ├── main.rs       Einstieg: ruft app::run()
 ├── app/          Steuerung – entscheidet, was wann passiert
@@ -78,6 +79,7 @@ Alle Zeitpunkte sind `clock::Ticks` (100 ns seit 01.01.1601, lokale Wanduhrzeit)
 | Texte im Hinweisfenster | `ui/popup.rs` (`draw`) |
 | eine neue Zeile in der Einrichtung | `ui/flyout.rs` (`setup_view`) + neue `Action` + Behandlung in `app/flyout.rs` (`on_action`) |
 | Farben | `ui/theme.rs` |
+| Aussehen des Tray-Symbols | `tray_icon.rs` (Vorschau: `assets/tray-icon.svg`) |
 | Ablauf/Zeitpunkte | `app/gong.rs` |
 | neue Einstellung in der settings.ini | `settings.rs` (+ Test) |
 | eine weitere Windows-Funktion | Hülle in `win/` schreiben, Feature in `Cargo.toml` ergänzen |

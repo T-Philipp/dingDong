@@ -16,8 +16,9 @@ pub mod log;
 pub mod state;
 pub mod sync;
 
-use crate::ui::theme::{Fonts, Palette};
+use crate::ui::theme::{Fonts, Palette, tray_colors};
 use crate::win::{gfx, registry, system, tray, window};
+use dingdong::tray_icon;
 use dingdong::clock::{HOUR, Ticks};
 use state::{App, FlyoutState, Look, Phase, PopupState, Schedule, Timer, TrayIcons, Windows};
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -26,12 +27,6 @@ use std::sync::atomic::{AtomicI64, Ordering};
 pub const MSG_TRAY: u32 = window::WM_APP + 1;
 pub const MSG_TIMES_FETCHED: u32 = window::WM_APP + 2;
 pub const MSG_CLOCK_CHECKED: u32 = window::WM_APP + 3;
-
-/// Tray-Symbole, passend zu dunkler bzw. heller Taskleiste.
-const ICON_DARK: &[u8] = include_bytes!("../../assets/tray-dark.ico");
-const ICON_LIGHT: &[u8] = include_bytes!("../../assets/tray-light.ico");
-const ICON_RING_DARK: &[u8] = include_bytes!("../../assets/tray-ring-dark.ico");
-const ICON_RING_LIGHT: &[u8] = include_bytes!("../../assets/tray-ring-light.ico");
 
 /// Von NTP gemessene Abweichung der PC-Uhr; wird auf jede Zeitabfrage addiert.
 static CLOCK_OFFSET: AtomicI64 = AtomicI64::new(0);
@@ -64,11 +59,7 @@ pub fn run() {
     for hwnd in [windows.popup, windows.flyout] {
         window::style_overlay(hwnd, look.palette.border);
     }
-    let icon_size = system::small_icon_size();
-    let tray_icons = TrayIcons {
-        normal: [tray::load_icon(ICON_DARK, icon_size), tray::load_icon(ICON_LIGHT, icon_size)],
-        ringing: [tray::load_icon(ICON_RING_DARK, icon_size), tray::load_icon(ICON_RING_LIGHT, icon_size)],
-    };
+    let tray_icons = draw_tray_icons(windows.main, look.taskbar_dark);
 
     state::install(App {
         tray: tray::Tray { hwnd: windows.main, callback_message: MSG_TRAY },
@@ -131,7 +122,26 @@ pub fn on_theme_changed(app: &mut App) {
         window::set_border_color(hwnd, app.look.palette.border);
         window::redraw(hwnd);
     }
+    rebuild_tray_icons(app);
+}
+
+/// Zeichnet das Tray-Symbol (Vektor) in der Größe, die Windows gerade braucht.
+fn draw_tray_icons(main: crate::win::HWND, dark_taskbar: bool) -> TrayIcons {
+    let size = system::small_icon_size(main);
+    let (glyph, accent) = tray_colors(dark_taskbar);
+    let draw = |ringing: bool| {
+        let color = if ringing { accent } else { glyph };
+        gfx::render_icon(&tray_icon::bell(size, ringing), color, accent).unwrap_or_else(tray::fallback_icon)
+    };
+    TrayIcons { quiet: draw(false), ringing: draw(true) }
+}
+
+/// Neu zeichnen nach Änderung von Skalierung oder Taskleistenfarbe.
+pub fn rebuild_tray_icons(app: &mut App) {
+    let old = std::mem::replace(&mut app.tray_icons, draw_tray_icons(app.windows.main, app.look.taskbar_dark));
     gong::update_tray(app);
+    tray::destroy_icon(old.quiet);
+    tray::destroy_icon(old.ringing);
 }
 
 /// Setzt die von NTP gemessene Abweichung der PC-Uhr.

@@ -69,6 +69,11 @@ impl Palette {
     }
 }
 
+/// Farben des Tray-Symbols: (Glocke, Akzent) passend zur Taskleiste.
+pub fn tray_colors(dark_taskbar: bool) -> (Color, Color) {
+    if dark_taskbar { (rgb(255, 255, 255), rgb(96, 205, 255)) } else { (rgb(26, 26, 26), rgb(0, 95, 184)) }
+}
+
 /// Wofür eine Schrift verwendet wird.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FontRole {

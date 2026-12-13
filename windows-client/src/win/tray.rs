@@ -1,9 +1,9 @@
 //! Symbol im Infobereich der Taskleiste.
 
 use super::{HICON, HWND};
-use std::ptr::null_mut;
 use windows_sys::Win32::UI::Shell::{NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW, Shell_NotifyIconW};
-use windows_sys::Win32::UI::WindowsAndMessaging::{CreateIconFromResourceEx, IDI_APPLICATION, LoadIconW};
+use std::ptr::null_mut;
+use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyIcon, IDI_APPLICATION, LoadIconW};
 
 /// Alle Klicks aufs Symbol kommen als diese Meldung beim Fenster `hwnd` an.
 pub struct Tray {
@@ -48,10 +48,12 @@ fn base_data(hwnd: HWND) -> NOTIFYICONDATAW {
     data
 }
 
-/// Lädt das passende Bild aus einer eingebetteten `.ico`-Datei; notfalls das Standard-App-Symbol.
-pub fn load_icon(ico: &[u8], size: i32) -> HICON {
-    let icon = dingdong::ico::best_image(ico, size as u32)
-        .map(|image| unsafe { CreateIconFromResourceEx(image.as_ptr(), image.len() as u32, 1, 0x0003_0000, size, size, 0) })
-        .unwrap_or(null_mut());
-    if icon.is_null() { unsafe { LoadIconW(null_mut(), IDI_APPLICATION) } } else { icon }
+/// Standard-App-Symbol von Windows (Notlösung, falls das eigene nicht gezeichnet werden kann).
+pub fn fallback_icon() -> HICON {
+    unsafe { LoadIconW(null_mut(), IDI_APPLICATION) }
+}
+
+/// Gibt ein selbst erzeugtes Symbol wieder frei.
+pub fn destroy_icon(icon: HICON) {
+    unsafe { DestroyIcon(icon) };
 }

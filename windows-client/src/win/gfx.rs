@@ -3,7 +3,8 @@
 //! Alle Koordinaten sind DIP („geräteunabhängige Pixel“ bei 100 % Skalierung).
 //! Die Leinwand rechnet sie selbst in echte Pixel um.
 
-use super::{HWND, wide};
+use super::{HICON, HWND, wide};
+use dingdong::tray_icon::{Icon, Ink, Shape};
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicBool, Ordering};
 use windows_sys::Win32::Foundation::RECT;
@@ -243,6 +244,81 @@ pub struct Stroke {
 impl Stroke {
     pub fn new(color: Color, width: f32) -> Stroke {
         Stroke { color, alpha: 255, width }
+    }
+}
+
+/// GDI+-Pixelformat „32 Bit mit Alphakanal“ (fehlt als Konstante in windows-sys).
+const PIXEL_FORMAT_32BPP_ARGB: i32 = 0x0026_200A;
+
+/// Zeichnet eine Vektor-Glocke pixelgenau in ein Windows-Icon.
+/// `glyph` färbt die Glocke, `accent` den Klöppel. `None`, wenn GDI+ fehlt.
+pub fn render_icon(icon: &Icon, glyph: Color, accent: Color) -> Option<HICON> {
+    if !GDIPLUS_READY.load(Ordering::Relaxed) {
+        return None;
+    }
+    let size = icon.size as i32;
+    unsafe {
+        let mut bitmap = null_mut();
+        if GdipCreateBitmapFromScan0(size, size, 0, PIXEL_FORMAT_32BPP_ARGB, std::ptr::null(), &mut bitmap) != Ok {
+            return None;
+        }
+        let mut g = null_mut();
+        GdipGetImageGraphicsContext(bitmap.cast(), &mut g);
+        GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
+        GdipSetPixelOffsetMode(g, PixelOffsetModeHalf); // Pixelmitten bei x,5 wie im Entwurf
+        GdipGraphicsClear(g, 0); // durchsichtig
+        for part in &icon.parts {
+            let color = match part.ink {
+                Ink::Glyph => glyph,
+                Ink::Accent => accent,
+            };
+            draw_shape(g, part.shape, Stroke::new(color, icon.stroke));
+        }
+        GdipDeleteGraphics(g);
+        let mut hicon = null_mut();
+        let ok = GdipCreateHICONFromBitmap(bitmap, &mut hicon) == Ok;
+        GdipDisposeImage(bitmap.cast());
+        ok.then_some(hicon)
+    }
+}
+
+unsafe fn draw_shape(g: *mut GpGraphics, shape: Shape, stroke: Stroke) {
+    unsafe {
+        let pen = create_pen(stroke, 1.0);
+        match shape {
+            Shape::Body { left, right, bottom, dome_y } => {
+                let radius = (right - left) / 2.0;
+                let mut path = null_mut();
+                GdipCreatePath(FillModeAlternate, &mut path);
+                GdipAddPathLine(path, left, bottom, left, dome_y);
+                GdipAddPathArc(path, left, dome_y - radius, 2.0 * radius, 2.0 * radius, 180.0, 180.0);
+                GdipAddPathLine(path, right, dome_y, right, bottom);
+                GdipDrawPath(g, pen, path);
+                GdipDeletePath(path);
+            }
+            Shape::Line { from, to } => {
+                GdipDrawLine(g, pen, from.0, from.1, to.0, to.1);
+            }
+            Shape::Arc { cx, cy, radius, start, sweep } => {
+                GdipDrawArc(g, pen, cx - radius, cy - radius, 2.0 * radius, 2.0 * radius, start, sweep);
+            }
+            Shape::Dot { x, y, size, radius } => {
+                let mut brush = null_mut();
+                GdipCreateSolidFill(argb(stroke.color, 255), &mut brush);
+                let d = 2.0 * radius;
+                let mut path = null_mut();
+                GdipCreatePath(FillModeAlternate, &mut path);
+                GdipAddPathArc(path, x, y, d, d, 180.0, 90.0);
+                GdipAddPathArc(path, x + size - d, y, d, d, 270.0, 90.0);
+                GdipAddPathArc(path, x + size - d, y + size - d, d, d, 0.0, 90.0);
+                GdipAddPathArc(path, x, y + size - d, d, d, 90.0, 90.0);
+                GdipClosePathFigure(path);
+                GdipFillPath(g, brush.cast(), path);
+                GdipDeletePath(path);
+                GdipDeleteBrush(brush.cast());
+            }
+        }
+        GdipDeletePen(pen);
     }
 }
 
