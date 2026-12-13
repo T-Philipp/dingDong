@@ -1,11 +1,47 @@
 # dingDong Windows-Client
 
-Kleine Tray-App, die zu den Zeiten aus der `zus-zeiten.json` einen Gong abspielt. Kurz vorher erscheint ein Hinweisfenster, das den Bediener daran erinnert, den PC-Regler am Verstärker hochzudrehen.
+Kleine Tray-App, die vor den Zusammenkünften pünktlich einen Gong abspielt und den Bediener vorher freundlich daran erinnert, den PC-Regler am Verstärker aufzudrehen.
 
-- Rust mit nur einer Abhängigkeit: `windows-sys`, Microsofts offizielle Windows-API-Deklarationen (kein Laufzeitcode)
-- Aufbau und „wo ändere ich was?“: [ARCHITEKTUR.md](ARCHITEKTUR.md)
-- eine einzelne EXE ohne Installation, ohne .NET und ohne Visual-C++-Redistributable
-- Der Prozess schläft zwischen den Terminen komplett: kein Polling, höchstens ein Weckruf pro Stunde
+![Hinweisfenster und Flyout im dunklen Design](docs/screenshots/titel-dunkel.webp)
+
+**[dingdong.exe herunterladen](https://github.com/T-Philipp/dingDong/releases/latest/download/dingdong.exe)**: eine einzige Datei, keine Installation, für Windows 10 und 11.
+
+## Auf einen Blick
+
+- **Läutet von selbst:** Die Zeiten kommen automatisch aus der Zeiten-JSON. Sommer- und Winterzeit sind berücksichtigt, ohne Internet gelten die zuletzt geladenen Zeiten.
+- **Erinnert vorher:** 1 oder 2 Minuten vor dem Gong erscheint ein Hinweisfenster mit Countdown und Drehregler. Es erscheint auf dem Bediener-Bildschirm, nie auf dem Beamer, und nimmt keinem anderen Programm den Fokus weg.
+- **Pünktlich:** Die PC-Uhr wird täglich per NTP geprüft. Geht sie falsch, gleicht dingDong das aus.
+- **Einfach für alle:** Ein Klick auf die Glocke zeigt den nächsten Gong. Mit „Aussetzen“ wird ein Termin übersprungen, etwa bei Kongress oder Kreisaufseherbesuch. Alles Technische liegt hinter dem Zahnrad.
+- **Sparsam:** unter 3 MB eigener Arbeitsspeicher, im Leerlauf keine messbare CPU-Last (Zahlen unten).
+
+## So sieht es aus
+
+![Animation: Der Drehregler zeigt, dass der PC-Regler aufgedreht werden soll](docs/screenshots/vorwarnung.webp)
+
+| | |
+|---|---|
+| ![Vorwarnung](docs/screenshots/vorwarnung-dunkel.webp)<br>**Vorwarnung:** Der Ring zählt herunter, der Drehregler zeigt, was zu tun ist. | ![Schon aufgedreht?](docs/screenshots/aufgedreht-dunkel.webp)<br>**Schon aufgedreht?** 30 Sekunden vorher, falls noch niemand bestätigt hat. |
+| ![Bereit, kompakt](docs/screenshots/kompakt-dunkel.webp)<br>**Bestätigt:** Das Fenster schrumpft zu einer kleinen Anzeige. | ![Bereit](docs/screenshots/bereit-dunkel.webp)<br>**Gleich geht es los:** die letzten 30 Sekunden. |
+| ![Gong läuft](docs/screenshots/gong-dunkel.webp)<br>**Gong läuft:** Danach verschwindet das Fenster sofort. | ![Tray-Symbol](docs/screenshots/tray.png)<br>**Tray-Symbol:** ruhig und klingelnd, für dunkle und helle Taskleisten. |
+
+![Flyout: Hauptansicht und Einrichtung](docs/screenshots/flyout-dunkel.webp)
+
+Im hellen Windows-Design:
+
+![Hinweisfenster und Flyout im hellen Design](docs/screenshots/titel-hell.webp)
+
+## Ressourcenverbrauch
+
+| | dingDong 2.0.1 |
+|---|---|
+| Eigener Arbeitsspeicher (privat) | 2,7 MB im Leerlauf, 3,8 MB während der Vorwarnung |
+| Arbeitsspeicher inklusive geteilter Windows-Bibliotheken | 16–17 MB |
+| CPU im Leerlauf | 0 ms in 60 s gemessen; zwischen den Terminen schläft der Prozess |
+| CPU während der Vorwarnung (1–2 Minuten pro Gong) | 0,5 s in 30 s, etwa 1,7 % eines Prozessorkerns |
+| Netzwerk | eine kleine JSON alle 6 Stunden, eine NTP-Abfrage am Tag |
+| Download | 530 KB (davon 157 KB eingebauter Gong) |
+
+Gemessen mit [`ci/measure.ps1`](ci/measure.ps1) auf einem Windows-Rechner von GitHub Actions (Windows Server 2025, virtuelle Maschine). Auf einem normalen PC sind die Werte ähnlich oder geringer.
 
 ## Bedienung
 
@@ -53,6 +89,19 @@ cargo build --release --target x86_64-pc-windows-gnu
 
 ```powershell
 cargo build --release
+```
+
+**Prüfung auf echtem Windows:** Jeder Push auf einen anderen Branch als `main` startet den Workflow „Windows-Client Prüfung“: Tests, Clippy, Build, Speicher- und CPU-Messung, Screenshots und ein End-to-End-Test mit einem echten Termin. Die Ergebnisse liegen danach unter `refs/ci/output`:
+
+```sh
+git fetch origin refs/ci/output && git checkout FETCH_HEAD
+```
+
+**README-Bilder neu erzeugen** (passiert in der Prüfung automatisch, Ergebnis unter `docs/` im Ergebnis-Stand):
+
+```powershell
+dingdong.exe --screenshots raw
+python docs/compose.py raw docs/screenshots   # braucht Pillow
 ```
 
 **Tests und Codeprüfung** (laufen auf jedem OS, der Release-Workflow prüft beides vor dem Build):
