@@ -49,6 +49,7 @@ jobs:
         run: |
           Start-Process "$env:RUNNER_TEMP\out\dingdong.exe" -ArgumentList '--screenshots', "$env:RUNNER_TEMP\out\raw" -Wait
           if (Test-Path "$env:RUNNER_TEMP\out\raw\fehler.txt") { Get-Content "$env:RUNNER_TEMP\out\raw\fehler.txt"; exit 1 }
+          if (-not (Test-Path "$env:RUNNER_TEMP\out\raw\flyout-dunkel.png")) { Write-Error "Screenshot-Modus ohne Ergebnis (Absturz?)"; exit 1 }
           python -m pip install --quiet pillow
           python windows-client/docs/compose.py "$env:RUNNER_TEMP\out\raw" "$env:RUNNER_TEMP\out\docs"
 

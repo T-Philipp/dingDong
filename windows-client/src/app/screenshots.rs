@@ -111,11 +111,8 @@ fn sample_app(dark: bool) -> App {
         source: Source::Local,
         url: "https://gist.github.com/versammlung/3f2a9c/raw".into(),
         meetings: online.weekly.clone(),
-        changes: vec![dingdong::schedule::Change {
-            skip: online.changes[1].skip,
-            add: online.changes[0].add,
-            note: "Dienstwoche".into(),
-        }],
+        // die Verschiebung aus der Liste (Do 22.04. → Di 20.04.), hier als am PC eingetragen
+        changes: online.changes.clone(),
         ..Settings::default()
     };
     App {
