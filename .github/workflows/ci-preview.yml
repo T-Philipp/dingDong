@@ -1,0 +1,67 @@
+# Temporär für die Entwicklung: baut, testet, misst und fotografiert den Branch.
+# Ergebnisse landen auf dem Branch ci-output. Vor dem Merge wieder entfernen.
+name: Windows-Client Vorschau
+
+on:
+  push:
+    branches:
+      - refactor-2.0.1
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ausgabeordner
+        shell: pwsh
+        run: New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\out" | Out-Null
+
+      - name: Tests, Clippy, Build
+        shell: pwsh
+        working-directory: windows-client
+        run: |
+          $log = "$env:RUNNER_TEMP\out\build.log"
+          rustup toolchain install stable --profile minimal --component clippy --target x86_64-pc-windows-msvc *>&1 | Out-Null
+          rustup default stable *>&1 | Out-Null
+          cargo test --locked *>&1 | Tee-Object -Append $log
+          if ($LASTEXITCODE) { exit 1 }
+          cargo clippy --locked --all-targets -- -D warnings *>&1 | Tee-Object -Append $log
+          if ($LASTEXITCODE) { exit 1 }
+          cargo build --locked --release --target x86_64-pc-windows-msvc *>&1 | Tee-Object -Append $log
+          if ($LASTEXITCODE) { exit 1 }
+          Copy-Item target/x86_64-pc-windows-msvc/release/dingdong.exe "$env:RUNNER_TEMP\out\"
+
+      - name: Speicher und CPU – v2.0.0 und neu
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/T-Philipp/dingDong/releases/download/v2.0.0/dingdong.exe -OutFile "$env:RUNNER_TEMP\dingdong-2.0.0.exe"
+          windows-client/ci/measure.ps1 -Exe "$env:RUNNER_TEMP\dingdong-2.0.0.exe" -Label '2.0.0' -Out "$env:RUNNER_TEMP\out"
+          windows-client/ci/measure.ps1 -Exe "$env:RUNNER_TEMP\out\dingdong.exe" -Label 'neu' -Out "$env:RUNNER_TEMP\out"
+          "2.0.0: {0} KB, neu: {1} KB" -f [math]::Round((Get-Item "$env:RUNNER_TEMP\dingdong-2.0.0.exe").Length/1KB), [math]::Round((Get-Item "$env:RUNNER_TEMP\out\dingdong.exe").Length/1KB) | Set-Content "$env:RUNNER_TEMP\out\groesse.txt"
+
+      - name: Screenshots
+        shell: pwsh
+        run: windows-client/ci/screenshots.ps1 -Exe "$env:RUNNER_TEMP\out\dingdong.exe" -Out "$env:RUNNER_TEMP\out\shots"
+
+      - name: End-to-End mit echtem Termin
+        shell: pwsh
+        run: windows-client/ci/e2e.ps1 -Exe "$env:RUNNER_TEMP\out\dingdong.exe" -Out "$env:RUNNER_TEMP\out\e2e"
+
+      - name: Ergebnisse auf Branch ci-output
+        if: always()
+        shell: pwsh
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          Copy-Item "$env:APPDATA\dingDong\dingdong.log" "$env:RUNNER_TEMP\out\" -ErrorAction SilentlyContinue
+          cd "$env:RUNNER_TEMP\out"
+          git init -q -b ci-output
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -qm "Vorschau $env:GITHUB_SHA"
+          git push -f -q "https://x-access-token:$env:TOKEN@github.com/$env:GITHUB_REPOSITORY" ci-output

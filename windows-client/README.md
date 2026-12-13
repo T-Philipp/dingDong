@@ -2,7 +2,8 @@
 
 Kleine Tray-App, die zu den Zeiten aus der `zus-zeiten.json` einen Gong abspielt. Kurz vorher erscheint ein Hinweisfenster, das den Bediener daran erinnert, den PC-Regler am Verstärker hochzudrehen.
 
-- Rust ohne Crates, nur Windows-eigene APIs (siehe `src/ffi.rs`)
+- Rust mit nur einer Abhängigkeit: `windows-sys`, Microsofts offizielle Windows-API-Deklarationen (kein Laufzeitcode)
+- Aufbau und „wo ändere ich was?“: [ARCHITEKTUR.md](ARCHITEKTUR.md)
 - eine einzelne EXE ohne Installation, ohne .NET und ohne Visual-C++-Redistributable
 - Der Prozess schläft zwischen den Terminen komplett: kein Polling, höchstens ein Weckruf pro Stunde
 
@@ -11,7 +12,7 @@ Kleine Tray-App, die zu den Zeiten aus der `zus-zeiten.json` einen Gong abspielt
 Ein Klick (links oder rechts) auf die Glocke im Infobereich öffnet das Flyout. Ein Klick daneben oder Esc schließt es.
 
 - **Hauptansicht:** nächster Gong mit Restzeit, alle Zeiten, **Jetzt abspielen** und **Aussetzen**. Aussetzen überspringt den nächsten Termin, z. B. bei Kongress oder Kreisaufseherbesuch. „Doch läuten“ nimmt es zurück. Unten zeigt die Statuszeile, ob die Zeiten aktuell sind.
-- **Einrichtung (Zahnrad):** Vorwarnung (1 Min, 2 Min, aus), Sound (eingebauter Gong oder MP3/WAV aus dem Ordner `audio` neben der EXE), Mit Windows starten (wird beim ersten Start automatisch eingeschaltet), Probelauf, Zeiten aktualisieren, `settings.ini`, Sound-Ordner, Log und Beenden mit Rückfrage.
+- **Einrichtung (Zahnrad):** Vorwarnung (1 Min, 2 Min, aus), Sound (eingebauter Gong `Schulgong-freundlich.mp3` oder MP3/WAV aus dem Ordner `audio` neben der EXE), Mit Windows starten (wird beim ersten Start automatisch eingeschaltet), Probelauf, Zeiten aktualisieren, `settings.ini`, Sound-Ordner, Log und Beenden mit Rückfrage.
 
 Das Tray-Icon passt sich an helle und dunkle Taskleisten an. Während der Vorwarnung wird daraus eine klingelnde Glocke in Akzentfarbe.
 
@@ -42,7 +43,7 @@ Die Zeiten werden alle 6 Stunden, nach dem Aufwachen aus dem Standby und auf Wun
 **Unter Linux (z. B. CachyOS) mit mingw-w64:**
 
 ```sh
-paru -S mingw-w64-gcc
+paru -S mingw-w64-gcc   # liefert auch dlltool, das windows-sys zum Linken braucht
 rustup target add x86_64-pc-windows-gnu
 cargo build --release --target x86_64-pc-windows-gnu
 # → target/x86_64-pc-windows-gnu/release/dingdong.exe
@@ -54,10 +55,11 @@ cargo build --release --target x86_64-pc-windows-gnu
 cargo build --release
 ```
 
-**Logik-Tests (laufen auf jedem OS):**
+**Tests und Codeprüfung** (laufen auf jedem OS, der Release-Workflow prüft beides vor dem Build):
 
 ```sh
-rustc --edition 2024 --test src/logic.rs -o /tmp/dingdong-test && /tmp/dingdong-test
+cargo test
+cargo clippy --all-targets -- -D warnings
 ```
 
 ## Deinstallation
