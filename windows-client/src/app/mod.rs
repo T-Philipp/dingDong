@@ -87,11 +87,11 @@ pub fn run() {
         look,
     });
 
-    if first_run {
-        if let Ok(exe) = std::env::current_exe() {
-            registry::set_autostart(true, &exe);
-            log::write("Erster Start: Autostart eingerichtet");
-        }
+    if first_run
+        && let Ok(exe) = std::env::current_exe()
+    {
+        registry::set_autostart(true, &exe);
+        log::write("Erster Start: Autostart eingerichtet");
     }
     state::with_app(|app| {
         gong::show_tray(app);

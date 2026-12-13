@@ -163,11 +163,11 @@ fn on_action(app: &mut App, action: view::Action) -> Option<Followup> {
             switch_view(app, view::View::AddChange);
         }
         ChooseOccurrence(i) => {
-            if let Some(draft) = &mut app.flyout.draft {
-                if let Some(choice) = draft.choices.get(i) {
-                    draft.chosen = i;
-                    draft.new_start = choice.start_at;
-                }
+            if let Some(draft) = &mut app.flyout.draft
+                && let Some(choice) = draft.choices.get(i)
+            {
+                draft.chosen = i;
+                draft.new_start = choice.start_at;
             }
         }
         SetMoved(moved) => {

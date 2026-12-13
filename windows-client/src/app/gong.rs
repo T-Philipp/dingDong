@@ -111,11 +111,11 @@ fn arm_gong_timer(app: &App) {
 
 /// Sekündlich während der Vorwarnung.
 pub fn on_countdown(app: &mut App) {
-    if let Phase::Warning(w) = &app.phase {
-        if now() > w.gong_at + MISSED_AFTER {
-            missed(app);
-            return;
-        }
+    if let Phase::Warning(w) = &app.phase
+        && now() > w.gong_at + MISSED_AFTER
+    {
+        missed(app);
+        return;
     }
     update_popup(app);
 }
