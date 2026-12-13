@@ -7,12 +7,14 @@
 //! - `files`  – Einstellungen, Zwischenspeicher, Sounds
 //! - `events` – Fenstermeldungen von Windows an die passende Stelle weiterleiten
 //! - `log`    – kurzes Protokoll in %APPDATA%\dingDong\dingdong.log
+//! - `screenshots` – `--screenshots <ordner>`: Bilder für die README rendern
 
 pub mod events;
 pub mod files;
 pub mod flyout;
 pub mod gong;
 pub mod log;
+pub mod screenshots;
 pub mod state;
 pub mod sync;
 
@@ -37,6 +39,12 @@ pub fn now() -> Ticks {
 }
 
 pub fn run() {
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(i) = args.iter().position(|arg| arg == "--screenshots") {
+        let dir = std::path::PathBuf::from(args.get(i + 1).map_or("screenshots", String::as_str));
+        render_screenshots(&dir);
+        return;
+    }
     if !system::claim_single_instance("Local\\dingDong-tray") {
         return; // läuft schon
     }
@@ -96,7 +104,7 @@ pub fn run() {
         gong::reschedule(app);
         sync::fetch_times(app);
         sync::check_clock(app.windows.main);
-        if std::env::args().any(|arg| arg == "--test") {
+        if args.iter().any(|arg| arg == "--test") {
             gong::start_rehearsal(app); // Probelauf direkt beim Start, z. B. zum Vorführen
         }
         window::set_timer(app.windows.main, Timer::RefreshTimes.id(), (6 * HOUR / 10_000) as u32);
@@ -104,6 +112,16 @@ pub fn run() {
     });
     log::write(&format!("Gestartet (Version {})", env!("CARGO_PKG_VERSION")));
     window::run_message_loop();
+}
+
+/// Bilder für die README rendern und beenden (keine Fenster, kein Tray).
+fn render_screenshots(dir: &std::path::Path) {
+    system::enable_dpi_awareness();
+    gfx::start_gdiplus();
+    if let Err(error) = screenshots::render_all(dir) {
+        let _ = std::fs::write(dir.join("fehler.txt"), error);
+        std::process::exit(1);
+    }
 }
 
 /// Design, Skalierung und Schriften so, wie Windows sie gerade eingestellt hat.
