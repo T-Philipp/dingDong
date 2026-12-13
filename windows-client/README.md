@@ -72,7 +72,7 @@ Die Liste ist eine kleine JSON. Gespeichert wird der **Beginn** der Zusammenkunf
   { "day": "Do", "start": "19:00" },
   { "day": "Sa", "start": "16:00" },
   { "date": "2027-04-20", "start": "19:00", "note": "Dienstwoche" },
-  { "date": "2027-04-24", "start": "16:00", "skip": true, "note": "Dienstwoche" }
+  { "date": "2027-04-22", "start": "19:00", "skip": true, "note": "Dienstwoche" }
 ]
 ```
 

@@ -5,7 +5,7 @@
 //! quelle=hier
 //! termin=Do 19:00
 //! termin=Sa 16:00
-//! ausnahme=2027-04-24 16:00 > 2027-04-20 19:00 | Dienstwoche
+//! ausnahme=2027-04-22 19:00 > 2027-04-20 19:00 | Dienstwoche
 //! ausnahme=2027-12-28 10:00 entfällt | Kongress
 //! gong_vor_beginn=2
 //! vorlauf=2
@@ -112,7 +112,7 @@ impl Settings {
             "# dingDong Einstellungen (bequemer geht es über das Zahnrad im Tray-Menü)\r\n\
              # quelle          = hier (Termine unten) oder online (JSON unter url)\r\n\
              # termin          = wöchentlicher Beginn, z. B. Do 19:00 (mehrere Zeilen möglich)\r\n\
-             # ausnahme        = 2027-04-24 16:00 > 2027-04-20 19:00 | Anlass   (verschoben)\r\n\
+             # ausnahme        = 2027-04-22 19:00 > 2027-04-20 19:00 | Anlass   (verschoben)\r\n\
              #                   2027-12-28 10:00 entfällt | Anlass              (fällt aus)\r\n\
              # gong_vor_beginn = Minuten zwischen Gong und Beginn\r\n\
              # sound           = Dateiname im Ordner \"audio\" neben der EXE (leer = eingebauter Gong)\r\n\
@@ -202,7 +202,7 @@ mod tests {
             meetings: vec![Weekly { weekday: 3, start: 68_400 }, Weekly { weekday: 5, start: 57_600 }],
             changes: vec![
                 Change {
-                    skip: Some(Dated { day: tuesday + 4, start: 57_600 }),
+                    skip: Some(Dated { day: tuesday + 2, start: 68_400 }),
                     add: Some(Dated { day: tuesday, start: 68_400 }),
                     note: "Dienstwoche".into(),
                 },
@@ -218,7 +218,7 @@ mod tests {
     #[test]
     fn round_trip() {
         assert_eq!(Settings::parse(&sample().to_ini()), sample());
-        assert!(sample().to_ini().contains("ausnahme=2027-04-24 16:00 > 2027-04-20 19:00 | Dienstwoche\r\n"));
+        assert!(sample().to_ini().contains("ausnahme=2027-04-22 19:00 > 2027-04-20 19:00 | Dienstwoche\r\n"));
     }
 
     #[test]

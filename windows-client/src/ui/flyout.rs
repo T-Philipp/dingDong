@@ -250,12 +250,12 @@ impl Builder {
     }
     /// Großer Auswahlknopf mit Symbol, Titel und Erklärung (Willkommen).
     fn choice(&mut self, icon: &str, title: &str, detail: &str, action: Action) {
-        let card = self.row(64);
+        let card = self.row(78);
         self.clickable(card, action, Some(Ink::Card));
         self.text(Rect::new(card.left + 10, card.top, card.left + 42, card.bottom), icon, FontRole::IconLarge, Ink::Accent, Align::Center);
         self.text(Rect::new(card.left + 52, card.top + 10, card.right - 10, card.top + 32), title, FontRole::Title, Ink::Text, Align::Left);
         self.text(Rect::new(card.left + 52, card.top + 32, card.right - 10, card.bottom - 6), detail, FontRole::Small, Ink::Muted, Align::Wrap);
-        self.y += 72;
+        self.y += 86;
     }
 }
 
@@ -578,7 +578,7 @@ fn changes_section(app: &App, now: Ticks, b: &mut Builder) {
     }
 }
 
-/// „Sa 24.04. 16:00 → Di 20.04. 19:00“, „So 28.12. 10:00 fällt aus“, „Zusätzlich Di 20.04. 19:00“.
+/// „Do 22.04. 19:00 → Di 20.04. 19:00“, „So 28.12. 10:00 fällt aus“, „Zusätzlich Di 20.04. 19:00“.
 pub fn change_label(c: &Change) -> String {
     let label = |d: &Dated| format!("{} {}", format_date(d.day * DAY), format_seconds(d.start));
     match (&c.skip, &c.add) {

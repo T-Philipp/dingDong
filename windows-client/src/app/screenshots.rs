@@ -67,8 +67,8 @@ pub fn render_all(dir: &Path) -> Result<(), String> {
         app.phase = Phase::Idle;
         let flyout_now = GONG - 2 * DAY - 9 * HOUR - 20 * MINUTE;
         let choices = timetable(&app).upcoming(gong_offset(&app), flyout_now, 5);
-        let new_start = choices[1].start_at - 4 * DAY + 3 * HOUR; // Sa 16:00 → Di 19:00
-        app.flyout.draft = Some(Draft { choices, chosen: 1, moved: true, new_start, note: 0 });
+        let new_start = choices[0].start_at - 2 * DAY; // Do 19:00 → Di 19:00 (Dienstwoche)
+        app.flyout.draft = Some(Draft { choices, chosen: 0, moved: true, new_start, note: 0 });
         let views = [
             ("flyout", View::Main),
             ("einrichtung", View::Setup),
@@ -105,7 +105,7 @@ fn render_popup(app: &App, now: Ticks, animation_ms: u64, file: &Path) -> Result
 fn sample_app(dark: bool) -> App {
     let none = null_mut();
     let list = r#"[{"day":"Do","start":"19:00"},{"day":"Sa","start":"16:00"},
-        {"date":"2027-04-20","start":"19:00","note":"Dienstwoche"},{"date":"2027-04-24","start":"16:00","skip":true,"note":"Dienstwoche"}]"#;
+        {"date":"2027-04-20","start":"19:00","note":"Dienstwoche"},{"date":"2027-04-22","start":"19:00","skip":true,"note":"Dienstwoche"}]"#;
     let online = Timetable::parse(list);
     let settings = Settings {
         source: Source::Local,

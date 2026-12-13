@@ -4,8 +4,8 @@
 
   { "date": "2027-04-20", "start": "19:00", "note": "Dienstwoche" },
   {
-    "date": "2027-04-24",
-    "start": "16:00",
+    "date": "2027-04-22",
+    "start": "19:00",
     "skip": true,
     "note": "Dienstwoche"
   }

@@ -17,7 +17,7 @@ const dienstwoche: Timetable = {
   ],
   changes: [
     {
-      skip: { date: '2027-04-24', start: '16:00' },
+      skip: { date: '2027-04-22', start: '19:00' },
       add: { date: '2027-04-20', start: '19:00' },
       note: 'Dienstwoche'
     }
@@ -39,7 +39,7 @@ describe('Zeiten-Liste', () => {
         '  {"day": "Do", "start": "19:00"},\n' +
         '  {"day": "Sa", "start": "16:00"},\n' +
         '  {"date": "2027-04-20", "start": "19:00", "note": "Dienstwoche"},\n' +
-        '  {"date": "2027-04-24", "start": "16:00", "skip": true, "note": "Dienstwoche"}\n' +
+        '  {"date": "2027-04-22", "start": "19:00", "skip": true, "note": "Dienstwoche"}\n' +
         ']\n'
     )
   })
@@ -65,7 +65,7 @@ describe('Zeiten-Liste', () => {
   it('prüft Ausnahmen', () => {
     const change = dienstwoche.changes[0]!
     expect(changeError(change)).toBeNull()
-    expect(lastDate(change)).toBe('2027-04-24')
+    expect(lastDate(change)).toBe('2027-04-22')
     expect(changeError({ ...change, add: { date: '', start: '19:00' } })).toBe(
       'Datum fehlt'
     )

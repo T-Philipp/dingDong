@@ -9,7 +9,7 @@
 //!   { "day": "Do", "start": "19:00" },
 //!   { "day": "Sa", "start": "16:00" },
 //!   { "date": "2027-04-20", "start": "19:00", "note": "Dienstwoche" },
-//!   { "date": "2027-04-24", "start": "16:00", "skip": true, "note": "Dienstwoche" }
+//!   { "date": "2027-04-22", "start": "19:00", "skip": true, "note": "Dienstwoche" }
 //! ]
 //! ```
 //! Einträge mit `day` wiederholen sich jede Woche. Einträge mit `date` gelten
@@ -248,12 +248,12 @@ mod tests {
     #[test]
     fn parses_changes() {
         let t = Timetable::parse(
-            r#"[{"date":"2027-04-20","start":"19:00","note":"Dienstwoche"},{"date":"2027-04-24","start":"16:00","skip": true}]"#,
+            r#"[{"date":"2027-04-20","start":"19:00","note":"Dienstwoche"},{"date":"2027-04-22","start":"19:00","skip": true}]"#,
         );
         let tuesday = day_from_date(2027, 4, 20).unwrap();
         assert_eq!(t.changes[0], Change { skip: None, add: Some(Dated { day: tuesday, start: 68_400 }), note: "Dienstwoche".into() });
-        assert_eq!(t.changes[1].skip, Some(Dated { day: tuesday + 4, start: 57_600 }));
-        assert_eq!(t.changes[1].last_day(), tuesday + 4);
+        assert_eq!(t.changes[1].skip, Some(Dated { day: tuesday + 2, start: 68_400 }));
+        assert_eq!(t.changes[1].last_day(), tuesday + 2);
         assert!(t.weekly.is_empty() && !t.is_empty());
     }
 
