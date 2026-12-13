@@ -56,7 +56,7 @@ foreach ($theme in 'dunkel', 'hell') {
   Shot "$theme-a1-vorwarnung"
   Start-Sleep -Milliseconds 900
   Shot "$theme-a2-vorwarnung-regler"
-  ClickIn 'dingDongPopup' 360 95 132
+  ClickIn 'dingDongPopup' 380 101 132
   Shot "$theme-a3-kompakt"
   Start-Sleep 13
   Shot "$theme-a4-bereit"

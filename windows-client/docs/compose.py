@@ -96,7 +96,7 @@ def save(image, name):
 
 # Titelbild: Hinweisfenster und Flyout über der Taskleiste
 for theme in ("dunkel", "hell"):
-    flyout = window("flyout", theme)
+    flyout = window("flyout-titel", theme)
     popup = window("popup-vorwarnung", theme)
     canvas = backdrop(1600, flyout.height + 96 + 40 + 110, theme).convert("RGBA")
     bar_top = taskbar(canvas, theme, ringing=True)

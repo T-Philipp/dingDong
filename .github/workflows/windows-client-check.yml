@@ -1,11 +1,19 @@
-# Temporär für die Entwicklung: baut, testet, misst und fotografiert den Branch.
-# Ergebnisse landen auf dem Branch ci-output. Vor dem Merge wieder entfernen.
-name: Windows-Client Vorschau
+# Prüft Änderungen am Windows-Client auf einem echten Windows, bevor sie nach main gehen:
+# Tests, Clippy, Build, README-Bilder, Speicher-/CPU-Messung, Screenshots, End-to-End-Test.
+#
+# Die Ergebnisse landen unter der Git-Referenz refs/ci/output (kein Branch, damit
+# Vercel nicht versucht, sie als Webseite zu bauen). Abholen mit:
+#   git fetch origin refs/ci/output && git checkout FETCH_HEAD
+name: Windows-Client Prüfung
 
 on:
   push:
-    branches:
-      - refactor-2.0.1
+    branches-ignore:
+      - main
+    paths:
+      - windows-client/**
+      - audio/**
+      - .github/workflows/windows-client-check.yml
   workflow_dispatch:
 
 permissions:
@@ -60,7 +68,7 @@ jobs:
         shell: pwsh
         run: windows-client/ci/e2e.ps1 -Exe "$env:RUNNER_TEMP\out\dingdong.exe" -Out "$env:RUNNER_TEMP\out\e2e"
 
-      - name: Ergebnisse auf Branch ci-output
+      - name: Ergebnisse nach refs/ci/output
         if: always()
         shell: pwsh
         env:
@@ -68,8 +76,10 @@ jobs:
         run: |
           Copy-Item "$env:APPDATA\dingDong\dingdong.log" "$env:RUNNER_TEMP\out\" -ErrorAction SilentlyContinue
           cd "$env:RUNNER_TEMP\out"
-          git init -q -b ci-output
+          git init -q -b results
           git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
           git add -A
-          git commit -qm "Vorschau $env:GITHUB_SHA"
-          git push -f -q "https://x-access-token:$env:TOKEN@github.com/$env:GITHUB_REPOSITORY" ci-output
+          git commit -qm "Prüfung $env:GITHUB_SHA"
+          $remote = "https://x-access-token:$env:TOKEN@github.com/$env:GITHUB_REPOSITORY"
+          git push -f -q $remote HEAD:refs/ci/output
+          git push -q $remote --delete ci-output 2>$null  # alter Ergebnis-Branch, falls noch vorhanden

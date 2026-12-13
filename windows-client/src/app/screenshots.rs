@@ -56,6 +56,12 @@ pub fn render_all(dir: &Path) -> Result<(), String> {
             }
         }
 
+        // Flyout fürs Titelbild: derselbe Moment wie die Vorwarnung (18:56)
+        app.phase = warning(false);
+        let hero_now = GONG - 107 * SECOND;
+        let height = flyout::layout(&app, hero_now).height;
+        gfx::render_png((flyout::WIDTH, height), DPI, &file("flyout-titel"), |canvas| flyout::draw(&app, canvas, hero_now))?;
+
         // Flyout: Hauptansicht und Einrichtung
         app.phase = Phase::Idle;
         let flyout_now = GONG - 2 * DAY - 9 * HOUR - 20 * MINUTE;

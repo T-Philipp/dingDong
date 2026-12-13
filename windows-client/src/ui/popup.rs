@@ -71,7 +71,9 @@ pub fn button_at(app: &App, mode: Mode, x: f32, y: f32) -> Option<Button> {
     button_rects(app, mode).into_iter().find(|b| b.rect.contains(x, y)).map(|b| b.button)
 }
 
-const WIDTH: i32 = 360;
+const WIDTH: i32 = 380;
+/// Mittelpunkt des Drehreglers (rechts oben)
+const KNOB: (f32, f32) = (WIDTH as f32 - 36.0, 44.0);
 
 struct PlacedButton {
     rect: Rect,
@@ -179,7 +181,7 @@ pub fn draw(app: &App, canvas: &Canvas, now: Ticks, uptime_ms: u64) {
         Mode::Notice | Mode::Compact => (notice_title, notice_message, p.text_muted),
     };
     let shows_knob = matches!(mode, Mode::Warning | Mode::Reminder);
-    let text_right = if shows_knob { 298 } else { canvas.width - 16 };
+    let text_right = if shows_knob { WIDTH - 62 } else { canvas.width - 16 };
     canvas.text(Rect::new(120, 24, text_right, 48), title, font(FontRole::Title), p.text, Align::Left);
     canvas.text(Rect::new(120, 52, text_right, 100), message, font(FontRole::Body), message_color, Align::Wrap);
 
@@ -206,7 +208,7 @@ fn draw_knob(app: &App, canvas: &Canvas, urgent: bool, uptime_ms: u64) {
     let color = if urgent { p.warning } else { p.accent };
     let period = if urgent { 1200 } else { 2400 };
     let angle = motion::knob_angle(motion::phase(uptime_ms, period)) as f32;
-    let (cx, cy) = (324.0, 44.0);
+    let (cx, cy) = KNOB;
     // Skala: 270° mit Lücke unten; eingefärbt bis zur aktuellen Stellung
     canvas.arc(cx, cy, 20.0, Stroke::new(p.track, 3.0), 135.0, 270.0);
     canvas.arc(cx, cy, 20.0, Stroke::new(color, 3.0), 135.0, angle + 135.0);
@@ -214,5 +216,6 @@ fn draw_knob(app: &App, canvas: &Canvas, urgent: bool, uptime_ms: u64) {
     let direction = (angle - 90.0).to_radians();
     let tip = (cx + 10.0 * direction.cos(), cy + 10.0 * direction.sin());
     canvas.line((cx, cy), tip, Stroke::new(color, 3.0));
-    canvas.text(Rect::new(300, 66, 348, 82), "PC", app.look.fonts.get(FontRole::Small), p.text_muted, Align::Center);
+    let label_left = cx as i32 - 24;
+    canvas.text(Rect::new(label_left, 66, label_left + 48, 82), "PC", app.look.fonts.get(FontRole::Small), p.text_muted, Align::Center);
 }
