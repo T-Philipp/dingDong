@@ -82,4 +82,3 @@ jobs:
           git commit -qm "Prüfung $env:GITHUB_SHA"
           $remote = "https://x-access-token:$env:TOKEN@github.com/$env:GITHUB_REPOSITORY"
           git push -f -q $remote HEAD:refs/ci/output
-          git push -q $remote --delete ci-output 2>$null  # alter Ergebnis-Branch, falls noch vorhanden
