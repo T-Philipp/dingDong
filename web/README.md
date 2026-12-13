@@ -17,7 +17,7 @@ Die Idee stammt vom JW-Timer von Luca Morreale, dessen Hintergrundbild hier auch
 
 | URL                | Zweck                                                                      | Datei                    |
 | ------------------ | -------------------------------------------------------------------------- | ------------------------ |
-| `/zus-zeiten.json` | Zusammenkunftszeiten für den Windows-Client (ab 2.0.2, Beginnzeiten)       | `public/zus-zeiten.json` |
+| `/zus-zeiten.json` | Zusammenkunftszeiten für den Windows-Client (ab 2.1.0, Beginnzeiten)       | `public/zus-zeiten.json` |
 | `/baukasten/`      | Zeiten-Baukasten: Online-Liste für den Windows-Client zusammenklicken      | `baukasten/index.html`   |
 | `/time`            | Aktuelle Zeit in `Europe/Berlin` für den Pico (gleiches Format wie bisher) | `api/time.ts`            |
 | `/api/now`         | Serverzeit in Millisekunden für den Zeitabgleich des Countdowns            | `api/now.ts`             |

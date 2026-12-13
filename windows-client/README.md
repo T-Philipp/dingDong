@@ -38,7 +38,7 @@ Im hellen Windows-Design:
 
 ## Ressourcenverbrauch
 
-| | dingDong 2.0.2 |
+| | dingDong 2.1.0 |
 |---|---|
 | Eigener Arbeitsspeicher (privat) | 1,9 MB im Leerlauf, 2,5 MB während der Vorwarnung |
 | Arbeitsspeicher inklusive geteilter Windows-Bibliotheken | 12–13 MB |

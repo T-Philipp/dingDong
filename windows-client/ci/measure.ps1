@@ -25,7 +25,7 @@ function Cpu($p) { $p.Refresh(); [int]$p.TotalProcessorTime.TotalMilliseconds }
 
 Get-Process dingdong -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep 1
-# Eingerichtet wie im Saal (sonst öffnet ab 2.0.2 beim ersten Start die Begrüßung)
+# Eingerichtet wie im Saal (sonst öffnet ab 2.1.0 beim ersten Start die Begrüßung)
 $data = "$env:APPDATA\dingDong"
 New-Item -ItemType Directory -Force $data | Out-Null
 "quelle=hier`r`ntermin=Do 19:00`r`ntermin=Sa 16:00`r`nvorlauf=2`r`n" | Set-Content "$data\settings.ini" -Encoding utf8
