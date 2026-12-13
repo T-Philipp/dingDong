@@ -21,6 +21,8 @@ Eine einzelne, sehr kleine EXE ohne Laufzeitumgebung, die im Infobereich läuft 
 
 [`dingdong.exe` herunterladen](https://github.com/T-Philipp/dingDong/releases/latest/download/dingdong.exe) · Screenshots, Messwerte und Details in [`windows-client/README.md`](windows-client/README.md)
 
+> **Windows-Warnung beim ersten Start:** Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“, weil die EXE nicht kostenpflichtig signiert ist. Dann auf **„Weitere Informationen“** und **„Trotzdem ausführen“** klicken. Die EXE wird von GitHub Actions direkt aus dem offenen Quellcode in diesem Repo gebaut, die [Build-Protokolle](https://github.com/T-Philipp/dingDong/actions/workflows/windows-client.yml) sind öffentlich einsehbar.
+
 ## Countdown für Zoom
 
 Zählt bis zur nächsten vollen oder halben Stunde herunter, ohne dass Zeiten gepflegt werden müssen – daher für jede Versammlung nutzbar. Dazu ein 20-Sekunden-Ende-Timer, damit niemand vom Beenden der Zusammenkunft überrascht wird. Die Idee stammt vom JW-Timer von Luca Morreale.

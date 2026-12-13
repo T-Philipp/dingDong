@@ -6,6 +6,8 @@ Kleine Tray-App, die vor den Zusammenkünften pünktlich einen Gong abspielt und
 
 **[dingdong.exe herunterladen](https://github.com/T-Philipp/dingDong/releases/latest/download/dingdong.exe)**: eine einzige Datei, keine Installation, für Windows 10 und 11.
 
+> **Windows-Warnung beim ersten Start:** Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“, weil die EXE nicht kostenpflichtig signiert ist. Dann auf **„Weitere Informationen“** und **„Trotzdem ausführen“** klicken. Die EXE wird von GitHub Actions direkt aus dem offenen Quellcode in diesem Repo gebaut, die [Build-Protokolle](https://github.com/T-Philipp/dingDong/actions/workflows/windows-client.yml) sind öffentlich einsehbar.
+
 ## Auf einen Blick
 
 - **Läutet von selbst:** Die Zeiten kommen automatisch aus der Zeiten-JSON. Sommer- und Winterzeit sind berücksichtigt, ohne Internet gelten die zuletzt geladenen Zeiten.
