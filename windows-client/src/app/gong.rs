@@ -52,9 +52,13 @@ pub fn reschedule(app: &mut App) {
     if app.settings.drop_past_changes(start_of_day(now) / DAY) {
         files::save_settings(app); // erledigte Ausnahmen aufräumen
     }
-    app.schedule.next = timetable(app).next(gong_offset(app), now, app.schedule.handled_until);
+    let table = timetable(app);
+    app.schedule.next = table.next(gong_offset(app), now, app.schedule.handled_until);
     if let Phase::Warning(w) = &app.phase {
-        if !w.rehearsal && Some(w.gong_at) != app.schedule.next_gong() {
+        // Gilt der vorgewarnte Termin noch? (Geprüft unabhängig von der Uhrzeit, damit
+        // ein Neuplanen in den Millisekunden um den Gong herum ihn nicht abbricht.)
+        let still_planned = table.next(gong_offset(app), w.gong_at - 1, app.schedule.handled_until).is_some_and(|o| o.gong_at == w.gong_at);
+        if !w.rehearsal && !still_planned {
             // Termin wurde während der Vorwarnung geändert oder abgesagt
             log::write("Vorwarnung beendet: Termin geändert");
             close_popup(app); // plant danach neu
