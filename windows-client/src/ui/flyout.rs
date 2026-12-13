@@ -531,7 +531,8 @@ fn online_section(app: &App, b: &mut Builder) {
     } else {
         let count = schedule.online.weekly.len();
         let fetched = schedule.fetched_at.map(format_time).unwrap_or_default();
-        (glyph::CHECK, format!("Geladen {fetched} · {count} Termine pro Woche"), Ink::Success)
+        let meetings = if count == 1 { "Termin" } else { "Termine" };
+        (glyph::CHECK, format!("Geladen {fetched} · {count} {meetings} pro Woche"), Ink::Success)
     };
     let row = b.row(24);
     b.text(Rect::new(row.left + 4, row.top, row.left + 20, row.bottom), icon, FontRole::IconSmall, ink, Align::Center);

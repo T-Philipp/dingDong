@@ -41,6 +41,11 @@ function h<K extends keyof HTMLElementTagNameMap>(
   return node
 }
 
+/** „1 Termin“, „2 Termine“ */
+function count(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`
+}
+
 function today(): string {
   const d = new Date()
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -352,7 +357,7 @@ el('load').addEventListener('submit', async (event) => {
     if (!response.ok) throw new Error(`Antwort ${response.status}`)
     table = parseTimetable(await response.text())
     render()
-    status.textContent = `Geladen: ${table.weekly.length} Termine pro Woche, ${table.changes.length} Ausnahmen.`
+    status.textContent = `Geladen: ${count(table.weekly.length, 'Termin', 'Termine')} pro Woche, ${count(table.changes.length, 'Ausnahme', 'Ausnahmen')}.`
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
     status.textContent = `Laden hat nicht geklappt (${reason}). Für Gists bitte die Adresse der Gist-Seite verwenden.`
