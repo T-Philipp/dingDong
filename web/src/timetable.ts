@@ -133,6 +133,17 @@ export function changeError(c: Change): string | null {
   return null
 }
 
+/**
+ * Anlass ohne Zeichen, die den kleinen JSON-Leser im Windows-Client stören
+ * könnten (Klammern, Anführungszeichen, Backslash), höchstens 40 Zeichen.
+ */
+export function cleanNote(note: string): string {
+  return note
+    .replace(/[{}"\\]/g, '')
+    .trim()
+    .slice(0, 40)
+}
+
 /** Die JSON für den Gist: ein Eintrag pro Zeile, gut lesbar und von Hand änderbar. */
 export function toJson(table: Timetable): string {
   const lines: string[] = []
@@ -143,7 +154,8 @@ export function toJson(table: Timetable): string {
   }
   for (const c of table.changes) {
     if (changeError(c)) continue
-    const note = c.note.trim() ? { note: c.note.trim() } : {}
+    const clean = cleanNote(c.note)
+    const note = clean ? { note: clean } : {}
     if (c.add) lines.push(JSON.stringify({ ...c.add, ...note }))
     if (c.skip) lines.push(JSON.stringify({ ...c.skip, skip: true, ...note }))
   }
@@ -158,7 +170,11 @@ export function toJson(table: Timetable): string {
  * Gist-Seite und „Raw“-Knopf (mit fester Fassung) werden umgeschrieben.
  */
 export function latestGistUrl(url: string): string {
-  const u = url.trim()
+  const trimmed = url.trim()
+  // Anker (#file-zeiten-json) und Parameter gehören bei Gists nicht zur Datei.
+  const u = /^https:\/\/gist\.(github|githubusercontent)\.com\//i.test(trimmed)
+    ? trimmed.split(/[#?]/)[0]!
+    : trimmed
   const page = u.match(
     /^https:\/\/gist\.github\.com\/([^/]+)\/([0-9a-f]+)(\/raw)?\/?$/i
   )

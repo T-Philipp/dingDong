@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   changeError,
+  cleanNote,
   isDate,
   lastDate,
   latestGistUrl,
@@ -84,8 +85,16 @@ describe('Zeiten-Liste', () => {
         `https://gist.githubusercontent.com/anna/abc123/raw/${sha}/zeiten.json`
       )
     ).toBe('https://gist.githubusercontent.com/anna/abc123/raw/zeiten.json')
+    expect(
+      latestGistUrl('https://gist.github.com/anna/abc123#file-zeiten-json')
+    ).toBe('https://gist.githubusercontent.com/anna/abc123/raw')
     expect(latestGistUrl(' https://example.org/x.json ')).toBe(
       'https://example.org/x.json'
     )
+  })
+
+  it('entschärft den Anlass', () => {
+    expect(cleanNote(' Kongress "Gott" {x}\\ ')).toBe('Kongress Gott x')
+    expect(cleanNote('a'.repeat(60))).toHaveLength(40)
   })
 })

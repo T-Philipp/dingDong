@@ -335,3 +335,24 @@ pub fn run_followup(followup: Followup, main: crate::win::HWND) {
         Followup::Exit => window::close(main),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::step_time_of_day;
+
+    const fn hm(h: u32, m: u32) -> u32 {
+        h * 3600 + m * 60
+    }
+
+    #[test]
+    fn time_steps_by_five_minutes() {
+        assert_eq!(step_time_of_day(hm(19, 0), 1), hm(19, 5));
+        assert_eq!(step_time_of_day(hm(19, 0), -1), hm(18, 55));
+        // krumme Zeit rastet erst auf 5 Minuten ein
+        assert_eq!(step_time_of_day(hm(18, 58), 1), hm(19, 0));
+        assert_eq!(step_time_of_day(hm(18, 58), -1), hm(18, 55));
+        // über Mitternacht
+        assert_eq!(step_time_of_day(hm(23, 55), 1), 0);
+        assert_eq!(step_time_of_day(0, -1), hm(23, 55));
+    }
+}

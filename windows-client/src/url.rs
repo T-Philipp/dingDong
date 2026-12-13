@@ -33,7 +33,10 @@ impl HttpUrl {
 /// Andere Adressen bleiben unverändert.
 pub fn latest_gist_url(url: &str) -> String {
     let url = url.trim();
-    let parts: Vec<&str> = url.split('/').collect();
+    // Anker (#file-zeiten-json) und Parameter gehören bei Gists nicht zur Datei.
+    let gist = url.starts_with("https://gist.github.com/") || url.starts_with("https://gist.githubusercontent.com/");
+    let bare = if gist { url.split(['#', '?']).next().unwrap_or(url) } else { url };
+    let parts: Vec<&str> = bare.split('/').collect();
     match parts[..] {
         ["https:", "", "gist.github.com", user, id] | ["https:", "", "gist.github.com", user, id, "raw" | ""] if !id.is_empty() => {
             format!("https://gist.githubusercontent.com/{user}/{id}/raw")
@@ -43,7 +46,7 @@ pub fn latest_gist_url(url: &str) -> String {
         {
             format!("https://gist.githubusercontent.com/{user}/{id}/raw/{file}")
         }
-        _ => url.to_string(),
+        _ => bare.to_string(),
     }
 }
 
@@ -67,6 +70,9 @@ mod tests {
     fn gist_urls_point_to_latest_version() {
         assert_eq!(latest_gist_url(" https://gist.github.com/anna/abc123 "), "https://gist.githubusercontent.com/anna/abc123/raw");
         assert_eq!(latest_gist_url("https://gist.github.com/anna/abc123/raw"), "https://gist.githubusercontent.com/anna/abc123/raw");
+        assert_eq!(latest_gist_url("https://gist.github.com/anna/abc123#file-zeiten-json"), "https://gist.githubusercontent.com/anna/abc123/raw");
+        assert_eq!(latest_gist_url("https://gist.github.com/anna/abc123/"), "https://gist.githubusercontent.com/anna/abc123/raw");
+        assert_eq!(latest_gist_url("https://example.org/x.json?v=1"), "https://example.org/x.json?v=1");
         let sha = "0123456789abcdef0123456789abcdef01234567";
         assert_eq!(
             latest_gist_url(&format!("https://gist.githubusercontent.com/anna/abc123/raw/{sha}/zeiten.json")),

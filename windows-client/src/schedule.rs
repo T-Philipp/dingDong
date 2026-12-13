@@ -103,6 +103,7 @@ impl Timetable {
         }
         table.weekly.sort();
         table.weekly.dedup();
+        table.changes = pair_moves(table.changes);
         table
     }
 
@@ -137,8 +138,11 @@ impl Timetable {
     /// ausgefallenen, plus alle zusätzlichen. Sortiert.
     fn occurrences(&self, offset: Ticks, after: Ticks, days: i64) -> Vec<Occurrence> {
         let first_day = start_of_day(after) / DAY;
-        let skipped = |d: &Dated| self.changes.iter().any(|c| c.skip == Some(*d));
-        let weekly = (first_day..=first_day + days).flat_map(|day| {
+        // Abgesagt ist ein Termin, wenn eine Ausnahme ihn ausfallen lässt. Eine
+        // „Verschiebung“ auf dieselbe Zeit (skip == add) ändert nichts.
+        let skipped = |d: &Dated| self.changes.iter().any(|c| c.skip == Some(*d) && c.add != Some(*d));
+        // Ein Tag Reserve: Bei Beginn kurz nach Mitternacht liegt der Gong am Vortag.
+        let weekly = (first_day..=first_day + days + 1).flat_map(|day| {
             self.weekly
                 .iter()
                 .filter(move |w| w.weekday == weekday(day * DAY))
@@ -146,15 +150,39 @@ impl Timetable {
         });
         let added = self.changes.iter().filter_map(|c| Some((c.add?, (!c.note.is_empty()).then(|| c.note.clone()))));
         let mut list: Vec<Occurrence> = weekly
-            .filter(|(d, _)| !skipped(d))
             .chain(added)
+            .filter(|(d, _)| !skipped(d))
             .map(|(d, note)| Occurrence { gong_at: d.start_at() - offset, start_at: d.start_at(), note })
             .filter(|o| o.gong_at > after)
             .collect();
-        list.sort_by_key(|o| o.gong_at);
+        // Gleiche Zeit doppelt (z. B. Ausnahme auf einen regulären Termin): den mit Anlass behalten.
+        list.sort_by_key(|o| (o.gong_at, o.note.is_none()));
         list.dedup_by_key(|o| o.gong_at);
         list
     }
+}
+
+/// Ausfall und Zusatztermin mit gleichem Anlass, höchstens 7 Tage auseinander,
+/// sind eine Verschiebung (so schreibt sie der Baukasten). Nur für die Anzeige:
+/// Am Zeitplan ändert das Zusammenfassen nichts.
+fn pair_moves(changes: Vec<Change>) -> Vec<Change> {
+    let (mut adds, skips): (Vec<Change>, Vec<Change>) = changes.into_iter().partition(|c| c.skip.is_none());
+    let mut paired: Vec<Change> = skips
+        .into_iter()
+        .map(|mut skip| {
+            let day = skip.skip.map_or(0, |d| d.day);
+            let partner = adds.iter().position(|a| {
+                !skip.note.is_empty() && a.note == skip.note && a.add.is_some_and(|d| (d.day - day).abs() <= 7)
+            });
+            if let Some(i) = partner {
+                skip.add = adds.remove(i).add;
+            }
+            skip
+        })
+        .collect();
+    paired.append(&mut adds);
+    paired.sort_by_key(|c| c.skip.iter().chain(&c.add).map(|d| (d.day, d.start)).min());
+    paired
 }
 
 /// „19:00“ für Sekunden seit Mitternacht.
@@ -258,6 +286,25 @@ mod tests {
     }
 
     #[test]
+    fn pairs_moves_with_same_note() {
+        let t = Timetable::parse(
+            r#"[{"date":"2027-04-20","start":"19:00","note":"Dienstwoche"},
+                {"date":"2027-04-22","start":"19:00","skip":true,"note":"Dienstwoche"},
+                {"date":"2027-12-28","start":"10:00","skip":true,"note":"Kongress"}]"#,
+        );
+        let tuesday = day_from_date(2027, 4, 20).unwrap();
+        assert_eq!(
+            t.changes[0],
+            Change {
+                skip: Some(Dated { day: tuesday + 2, start: 68_400 }),
+                add: Some(Dated { day: tuesday, start: 68_400 }),
+                note: "Dienstwoche".into()
+            }
+        );
+        assert_eq!((t.changes.len(), t.changes[1].note.as_str(), t.changes[1].add), (2, "Kongress", None));
+    }
+
+    #[test]
     fn gong_comes_before_start() {
         let t = table();
         assert_eq!(next(&t, at(0, 9, 0)), Some(at(0, 15, 58)));
@@ -301,6 +348,33 @@ mod tests {
         let wrong = Dated { day: SATURDAY / DAY, start: 15 * 3600 };
         let t = table().with_changes(&[Change { skip: Some(wrong), add: None, note: String::new() }]);
         assert_eq!(next(&t, at(0, 9, 0)), Some(at(0, 15, 58)));
+    }
+
+    #[test]
+    fn added_meeting_can_be_cancelled() {
+        let extra = Dated { day: SATURDAY / DAY + 3, start: 19 * 3600 };
+        let add = Change { skip: None, add: Some(extra), note: "Dienstwoche".into() };
+        let t = table().with_changes(std::slice::from_ref(&add));
+        assert_eq!(next(&t, at(0, 17, 0)), Some(at(3, 18, 58)));
+        let cancel = Change { skip: Some(extra), add: None, note: String::new() };
+        let t = table().with_changes(&[add, cancel]);
+        assert_eq!(next(&t, at(0, 17, 0)), Some(at(5, 18, 58)));
+    }
+
+    #[test]
+    fn move_to_same_time_changes_nothing() {
+        let same = Dated { day: SATURDAY / DAY + 5, start: 19 * 3600 };
+        let t = table().with_changes(&[Change { skip: Some(same), add: Some(same), note: "x".into() }]);
+        let o = t.next(TWO_MIN, at(0, 17, 0), 0).unwrap();
+        assert_eq!((o.gong_at, o.note.as_deref()), (at(5, 18, 58), Some("x")));
+    }
+
+    #[test]
+    fn crossing_midnight() {
+        // Beginn 00:01 → Gong am Vortag 23:59
+        let t = Timetable::parse(r#"[{"day":"So","start":"00:01"}]"#);
+        assert_eq!(next(&t, at(0, 9, 0)), Some(at(0, 23, 59)));
+        assert_eq!(next(&t, at(0, 23, 59)), Some(at(7, 23, 59)));
     }
 
     #[test]

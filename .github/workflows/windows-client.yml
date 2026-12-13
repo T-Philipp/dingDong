@@ -67,6 +67,12 @@ jobs:
     needs: build
     runs-on: windows-latest
     steps:
+      - name: Release-Notizen holen
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: windows-client/RELEASE_NOTES.md
+          sparse-checkout-cone-mode: false
+
       - name: Download artifact
         uses: actions/download-artifact@v4
         with:
@@ -81,6 +87,7 @@ jobs:
         with:
           tag_name: v${{ needs.build.outputs.version }}
           name: Windows-Client ${{ needs.build.outputs.version }}
+          body_path: windows-client/RELEASE_NOTES.md
           target_commitish: ${{ github.sha }}
           files: |
             dingdong-win.zip

@@ -53,6 +53,14 @@ pub fn reschedule(app: &mut App) {
         files::save_settings(app); // erledigte Ausnahmen aufräumen
     }
     app.schedule.next = timetable(app).next(gong_offset(app), now, app.schedule.handled_until);
+    if let Phase::Warning(w) = &app.phase {
+        if !w.rehearsal && Some(w.gong_at) != app.schedule.next_gong() {
+            // Termin wurde während der Vorwarnung geändert oder abgesagt
+            log::write("Vorwarnung beendet: Termin geändert");
+            close_popup(app); // plant danach neu
+            return;
+        }
+    }
     update_tray(app);
     if app.flyout.visible {
         window::redraw(app.windows.flyout);
