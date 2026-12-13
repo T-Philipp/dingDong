@@ -5,14 +5,15 @@
 //! jedem Lauf gleich aus. Inszeniert (Hintergrund, Schatten, Animation) werden sie
 //! anschließend von `docs/compose.py`.
 
-use super::state::{App, Files, FlyoutState, Look, Phase, PopupState, Schedule, TrayIcons, Warning, Windows};
+use super::gong::{gong_offset, timetable};
+use super::state::{App, Draft, Files, FlyoutState, Look, Phase, PopupState, Schedule, TrayIcons, Warning, Windows};
 use crate::ui::flyout::{self, View};
 use crate::ui::popup;
 use crate::ui::theme::{Fonts, Palette, tray_colors};
 use crate::win::{gfx, tray};
 use dingdong::clock::{DAY, HOUR, MINUTE, SECOND, Ticks};
-use dingdong::schedule::parse_times;
-use dingdong::settings::Settings;
+use dingdong::schedule::{Occurrence, Timetable};
+use dingdong::settings::{Settings, Source};
 use dingdong::tray_icon;
 use std::path::Path;
 use std::ptr::null_mut;
@@ -65,11 +66,26 @@ pub fn render_all(dir: &Path) -> Result<(), String> {
         // Flyout: Hauptansicht und Einrichtung
         app.phase = Phase::Idle;
         let flyout_now = GONG - 2 * DAY - 9 * HOUR - 20 * MINUTE;
-        for (name, view) in [("flyout", View::Main), ("einrichtung", View::Setup)] {
+        let choices = timetable(&app).upcoming(gong_offset(&app), flyout_now, 5);
+        let new_start = choices[1].start_at - 4 * DAY + 3 * HOUR; // Sa 16:00 → Di 19:00
+        app.flyout.draft = Some(Draft { choices, chosen: 1, moved: true, new_start, note: 0 });
+        let views = [
+            ("flyout", View::Main),
+            ("einrichtung", View::Setup),
+            ("zeiten", View::Times),
+            ("ausnahme", View::AddChange),
+            ("willkommen", View::Welcome),
+        ];
+        for (name, view) in views {
             app.flyout.view = view;
             let height = flyout::layout(&app, flyout_now).height;
             gfx::render_png((flyout::WIDTH, height), DPI, &file(name), |canvas| flyout::draw(&app, canvas, flyout_now))?;
         }
+        // Online-Variante der Zeiten-Ansicht
+        app.settings.source = Source::Online;
+        app.flyout.view = View::Times;
+        let height = flyout::layout(&app, flyout_now).height;
+        gfx::render_png((flyout::WIDTH, height), DPI, &file("zeiten-online"), |canvas| flyout::draw(&app, canvas, flyout_now))?;
 
         // Tray-Symbol (32 px = 16 px bei 200 %)
         let (glyph, accent) = tray_colors(dark);
@@ -85,36 +101,39 @@ fn render_popup(app: &App, now: Ticks, animation_ms: u64, file: &Path) -> Result
     gfx::render_png(size, DPI, file, |canvas| popup::draw(app, canvas, now, animation_ms))
 }
 
-/// Eine App mit Beispieldaten: Zusammenkünfte Do 18:58 und Sa 15:58.
+/// Eine App mit Beispieldaten: Zusammenkünfte Do 19:00 und Sa 16:00, Dienstwoche im April.
 fn sample_app(dark: bool) -> App {
     let none = null_mut();
+    let list = r#"[{"day":"Do","start":"19:00"},{"day":"Sa","start":"16:00"},
+        {"date":"2027-04-20","start":"19:00","note":"Dienstwoche"},{"date":"2027-04-24","start":"16:00","skip":true,"note":"Dienstwoche"}]"#;
+    let online = Timetable::parse(list);
+    let settings = Settings {
+        source: Source::Local,
+        url: "https://gist.github.com/versammlung/3f2a9c/raw".into(),
+        meetings: online.weekly.clone(),
+        changes: vec![dingdong::schedule::Change {
+            skip: online.changes[1].skip,
+            add: online.changes[0].add,
+            note: "Dienstwoche".into(),
+        }],
+        ..Settings::default()
+    };
     App {
         windows: Windows { main: none, popup: none, flyout: none },
         tray: tray::Tray { hwnd: none, callback_message: 0 },
         tray_icons: TrayIcons { quiet: none, ringing: none },
         files: Files::locate(),
-        settings: Settings::default(),
+        settings,
         settings_read_at: None,
         schedule: Schedule {
-            slots: parse_times(r#"[{"day":"Do","time":"18:58"},{"day":"Sa","time":"15:58"}]"#),
             fetched_at: Some(GONG - 2 * DAY - 11 * HOUR - 32 * MINUTE),
-            next_gong: Some(GONG),
-            handled_until: 0,
-            skipped: None,
+            next: Some(Occurrence { gong_at: GONG, start_at: GONG + 2 * MINUTE, note: None }),
+            ..Schedule::new(online)
         },
         phase: Phase::Idle,
         player: Default::default(),
         popup: PopupState { size: None, hover: None, animating: false },
-        flyout: FlyoutState {
-            visible: true,
-            hidden_at_ms: 0,
-            view: View::Main,
-            hover: None,
-            sound_list_open: false,
-            confirm_exit: false,
-            autostart: true,
-            sounds: Vec::new(),
-        },
+        flyout: FlyoutState { visible: true, autostart: true, ..FlyoutState::new() },
         look: Look { dark, taskbar_dark: dark, dpi: DPI, fonts: Fonts::load(DPI), palette: Palette::new(dark) },
     }
 }

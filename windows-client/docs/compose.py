@@ -120,6 +120,24 @@ for theme in ("dunkel", "hell"):
     place(canvas, setup, 240 + main.width, 110, theme)
     save(canvas, f"flyout-{theme}")
 
+# Zeiten: Ansicht „Zeiten“ (am PC und online) und Formular „Ausnahme“ nebeneinander
+for theme in ("dunkel", "hell"):
+    wins = [window(n, theme) for n in ("zeiten", "ausnahme", "zeiten-online")]
+    tallest = max(w.height for w in wins)
+    canvas = backdrop(sum(w.width for w in wins) + 4 * 100, tallest + 200, theme).convert("RGBA")
+    x = 100
+    for w in wins:
+        place(canvas, w, x, 100 + (tallest - w.height) // 2, theme)
+        x += w.width + 100
+    save(canvas, f"zeiten-{theme}")
+
+# Erster Start: Begrüßung
+for theme in ("dunkel", "hell"):
+    win = window("willkommen", theme)
+    canvas = backdrop(win.width + 320, win.height + 200, theme).convert("RGBA")
+    place(canvas, win, 160, 100, theme)
+    save(canvas, f"willkommen-{theme}")
+
 # Animation: Drehregler dreht hoch (dunkel)
 frames = []
 for i in range(24):

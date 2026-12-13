@@ -14,8 +14,9 @@ use super::state::{App, Notice, Phase, Skip, Timer, Warning};
 use super::{files, log, now};
 use crate::ui::{self, popup};
 use crate::win::{system, window};
-use dingdong::clock::{HOUR, MINUTE, SECOND, Ticks, format_day_time};
-use dingdong::schedule::next_gong;
+use dingdong::clock::{DAY, HOUR, MINUTE, SECOND, Ticks, format_day_time, start_of_day};
+use dingdong::schedule::Timetable;
+use dingdong::settings::Source;
 
 /// So lange darf ein Gong-Timer zu spät kommen, bevor der Termin als verpasst gilt.
 const MISSED_AFTER: Ticks = 3 * SECOND;
@@ -26,6 +27,21 @@ fn ms(ticks: Ticks) -> u32 {
 
 // ───────────────────────── Planen ─────────────────────────
 
+/// Alle geltenden Termine: Online-Liste bzw. am PC eingetragene, plus die Ausnahmen vom PC.
+pub fn timetable(app: &App) -> Timetable {
+    let base = match app.settings.source {
+        Source::Online => app.schedule.online.clone(),
+        Source::Local => Timetable { weekly: app.settings.meetings.clone(), changes: Vec::new() },
+        Source::Unset => Timetable::default(),
+    };
+    base.with_changes(&app.settings.changes)
+}
+
+/// Abstand zwischen Gong und Beginn der Zusammenkunft.
+pub fn gong_offset(app: &App) -> Ticks {
+    app.settings.gong_minutes as Ticks * MINUTE
+}
+
 /// Bestimmt den nächsten Termin und stellt den Wecker.
 pub fn reschedule(app: &mut App) {
     window::kill_timer(app.windows.main, Timer::Schedule.id());
@@ -33,13 +49,16 @@ pub fn reschedule(app: &mut App) {
     if app.schedule.skipped.as_ref().is_some_and(|s| now > s.gong_at) {
         app.schedule.skipped = None; // ausgesetzter Termin ist vorbei
     }
-    app.schedule.next_gong = next_gong(&app.schedule.slots, now, app.schedule.handled_until);
+    if app.settings.drop_past_changes(start_of_day(now) / DAY) {
+        files::save_settings(app); // erledigte Ausnahmen aufräumen
+    }
+    app.schedule.next = timetable(app).next(gong_offset(app), now, app.schedule.handled_until);
     update_tray(app);
     if app.flyout.visible {
         window::redraw(app.windows.flyout);
     }
 
-    let (Phase::Idle, Some(gong_at)) = (&app.phase, app.schedule.next_gong) else { return };
+    let (Phase::Idle, Some(gong_at)) = (&app.phase, app.schedule.next_gong()) else { return };
     let warn_at = gong_at - app.settings.lead_minutes as Ticks * MINUTE;
     if now >= warn_at {
         start_warning(app, gong_at, false);
@@ -187,7 +206,7 @@ pub fn toggle_skip(app: &mut App) {
         Phase::Warning(w) if !w.rehearsal => Some(w.gong_at),
         _ => None,
     };
-    let Some(gong_at) = warning.or(app.schedule.next_gong) else { return };
+    let Some(gong_at) = warning.or(app.schedule.next_gong()) else { return };
     app.schedule.skipped = Some(Skip { gong_at, previous_handled_until: app.schedule.handled_until });
     app.schedule.handled_until = gong_at;
     log::write(&format!("Gong {} ausgesetzt", format_day_time(gong_at)));
@@ -301,9 +320,10 @@ fn tray_icon(app: &App) -> crate::win::HICON {
 }
 
 fn tray_tooltip(app: &App) -> String {
-    match app.schedule.next_gong {
-        Some(t) => format!("dingDong · nächster Gong {}", format_day_time(t)),
-        None => "dingDong · keine Zeiten".into(),
+    match (app.schedule.next_gong(), app.settings.source) {
+        (Some(t), _) => format!("dingDong · nächster Gong {}", format_day_time(t)),
+        (None, Source::Unset) => "dingDong · noch nicht eingerichtet".into(),
+        (None, _) => "dingDong · keine Zeiten".into(),
     }
 }
 

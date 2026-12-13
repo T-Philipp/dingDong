@@ -13,7 +13,7 @@ Gemeinsame Gong-Sounds liegen in [`audio/`](audio/).
 
 ## Windows-Client
 
-Eine einzelne, sehr kleine EXE ohne Laufzeitumgebung, die im Infobereich läuft und die Zeiten von `https://dingdong.tavra.de/zus-zeiten.json` lädt. Kurz vor dem Gong erinnert ein Hinweisfenster daran, den PC-Regler am Verstärker aufzudrehen.
+Eine einzelne, sehr kleine EXE ohne Laufzeitumgebung, die im Infobereich läuft. Die Zeiten werden direkt am PC eingetragen oder kommen aus einer Online-Liste (z. B. GitHub-Gist, zusammengeklickt im [Zeiten-Baukasten](https://dingdong.tavra.de/baukasten.html)), samt Ausnahmen wie Dienstwoche oder Kongress. Kurz vor dem Gong erinnert ein Hinweisfenster daran, den PC-Regler am Verstärker aufzudrehen.
 
 ![dingDong Windows-Client: Hinweisfenster und Flyout](windows-client/docs/screenshots/titel-dunkel.webp)
 

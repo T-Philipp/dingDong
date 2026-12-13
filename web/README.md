@@ -17,7 +17,8 @@ Die Idee stammt vom JW-Timer von Luca Morreale, dessen Hintergrundbild hier auch
 
 | URL                | Zweck                                                                      | Datei                    |
 | ------------------ | -------------------------------------------------------------------------- | ------------------------ |
-| `/zus-zeiten.json` | Zusammenkunftszeiten für Windows-Client und Pico                           | `public/zus-zeiten.json` |
+| `/zus-zeiten.json` | Zusammenkunftszeiten für den Windows-Client (ab 2.0.2, Beginnzeiten)       | `public/zus-zeiten.json` |
+| `/baukasten.html`  | Zeiten-Baukasten: Online-Liste für den Windows-Client zusammenklicken      | `baukasten.html`         |
 | `/time`            | Aktuelle Zeit in `Europe/Berlin` für den Pico (gleiches Format wie bisher) | `api/time.ts`            |
 | `/api/now`         | Serverzeit in Millisekunden für den Zeitabgleich des Countdowns            | `api/now.ts`             |
 
@@ -29,7 +30,9 @@ Alles ist statisch bzw. eine abhängigkeitsfreie Vercel-Funktion – es gibt kei
 2. Bei Vercel ein Projekt aus dem Fork anlegen und als **Root Directory** `web` eintragen.
 3. Unter `https://XYZ.vercel.app` läuft dann der Countdown, `/time` und `/zus-zeiten.json` liefern Zeit und Zusammenkunftszeiten.
 
-**Zeiten anpassen:** `public/zus-zeiten.json` ändern und committen, Vercel baut automatisch neu.
+**Zeiten anpassen:** `public/zus-zeiten.json` ändern und committen, Vercel baut automatisch neu. Das Format beschreibt die [README des Windows-Clients](../windows-client/README.md#zeiten-einrichten). Ohne eigenes Hosting geht es einfacher mit einem GitHub-Gist und dem Zeiten-Baukasten.
+
+Der archivierte Pico versteht nur das alte Format mit Gongzeiten (`"time"`), nicht die Beginnzeiten (`"start"`).
 
 **Andere Zeitzone:** Konstante `TZ` in `api/time.ts` anpassen. Der Countdown selbst nutzt die Zeitzone des Rechners, auf dem er läuft.
 

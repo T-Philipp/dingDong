@@ -5,6 +5,7 @@
 //! Jede Funktion kapselt genau einen Windows-Vorgang und ist für sich lesbar.
 
 pub mod audio;
+pub mod clipboard;
 pub mod gfx;
 pub mod http;
 pub mod registry;

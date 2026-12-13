@@ -16,12 +16,12 @@ Kurzer Überblick für alle, die den Code ändern wollen, ob Mensch oder KI.
 src/
 ├── lib.rs        Plattformunabhängiger Kern („dingdong“), läuft mit cargo test überall
 ├── clock.rs      Zeitrechnung (Ticks), Formatierung („Do, 18:58“, „in 2 Tagen“)
-├── schedule.rs   Zeiten-JSON lesen, nächsten Gong bestimmen
-├── settings.rs   settings.ini lesen/schreiben
+├── schedule.rs   Zeitplan: wöchentliche Termine + Ausnahmen, JSON lesen, nächsten Gong bestimmen
+├── settings.rs   settings.ini lesen/schreiben (Quelle, Termine, Ausnahmen …)
 ├── ntp.rs        PC-Uhr per NTP prüfen
 ├── motion.rs     Animationen (Drehregler, Schallwellen) als reine Funktionen
 ├── tray_icon.rs  Tray-Glocke als Vektorgrafik, pixelgenau für jede Skalierung
-├── url.rs
+├── url.rs        Adressen zerlegen, Gist-Adressen auf die neueste Fassung umschreiben
 │
 ├── main.rs       Einstieg: ruft app::run()
 ├── app/          Steuerung – entscheidet, was wann passiert
@@ -35,12 +35,12 @@ src/
 │   └── log.rs      Protokoll
 ├── ui/           Oberfläche – zeichnet den Zustand, entscheidet nichts
 │   ├── popup.rs    Hinweisfenster (Ring, Drehregler, Knöpfe)
-│   ├── flyout.rs   Flyout (Hauptansicht, Einrichtung) als Elementliste
+│   ├── flyout.rs   Flyout (Willkommen, Hauptansicht, Einrichtung, Zeiten, Ausnahme) als Elementliste
 │   └── theme.rs    Farben hell/dunkel, Schriften, Symbole
 └── win/          Sichere Hüllen um die Windows-API (nur hier unsafe)
     ├── window.rs   Fenster, Timer, Meldungsschleife
     ├── gfx.rs      Zeichnen: GDI+ (geglättete Formen) und GDI (Text)
-    ├── tray.rs, audio.rs, http.rs, registry.rs, system.rs
+    ├── tray.rs, audio.rs, http.rs, clipboard.rs, registry.rs, system.rs
 ```
 
 Abhängigkeiten laufen nur in eine Richtung: `app` → `ui` → `win` → Windows. Der Kern (`lib.rs` …) kennt nichts davon.
@@ -58,10 +58,18 @@ Abhängigkeiten laufen nur in eine Richtung: `app` → `ui` → `win` → Window
 
 `Warning` trägt die Details: Gong-Zeitpunkt, ob „Regler ist oben“ bestätigt wurde, ob es ein Probelauf ist und ob die Kompaktanzeige aufgeklappt wurde. Was das Hinweisfenster daraus macht (`ui::popup::Mode`: kompakt, Vorwarnung, „Schon aufgedreht?“, bereit …), ergibt sich allein aus `Phase` und der Uhrzeit.
 
+## Zeitplan
+
+Gespeichert wird immer der **Beginn** der Zusammenkunft, der Gong kommt `gong_vor_beginn` Minuten vorher (Standard 2).
+
+- **Quelle** (`settings::Source`): `Local` = Termine aus der settings.ini (`termin=Do 19:00`), `Online` = JSON von `url` (zwischengespeichert in `zeiten.json`), `Unset` = erster Start, das Flyout zeigt die Begrüßung.
+- **Ausnahmen** (`schedule::Change`): fällt aus (`skip`), zusätzlich (`add`) oder beides = verschoben. Sie kommen aus der Online-Liste und/oder der settings.ini (`ausnahme=…`); `gong::timetable` legt beides zusammen. Vergangene Ausnahmen in der settings.ini räumt `reschedule` weg.
+- `schedule::Timetable::next` liefert den nächsten Termin (`Occurrence`: Gong, Beginn, Anlass).
+
 ## Ein Gong von A bis Z
 
 1. **Start** (`app::run`): Fenster anlegen, Tray-Symbol zeigen, Zeiten aus dem Zwischenspeicher lesen, im Hintergrund neu laden (`sync::fetch_times`) und die Uhr prüfen (`sync::check_clock`).
-2. **Planen** (`gong::reschedule`): Nächsten Termin bestimmen (`schedule::next_gong`). Timer `Schedule` bis zum Beginn der Vorwarnung stellen, höchstens 1 Stunde, dann wird neu gerechnet.
+2. **Planen** (`gong::reschedule`): Nächsten Termin bestimmen (`Timetable::next` über `gong::timetable`). Timer `Schedule` bis zum Beginn der Vorwarnung stellen, höchstens 1 Stunde, dann wird neu gerechnet.
 3. **Vorwarnung** (`gong::start_warning`): `Phase::Warning`, Hinweisfenster zeigen, Timer `Countdown` (sekündlich), `Gong` (exakt) und `Animation` (~30 Bilder/s) starten.
 4. **Gong** (`gong::ring`): Datei über MCI abspielen, `Phase::Playing`.
 5. **Fertig** (`gong::on_playback_finished`): Windows meldet das Ende, das Fenster schließt sofort, zurück zu `Idle` und neu planen.
@@ -82,6 +90,7 @@ Alle Zeitpunkte sind `clock::Ticks` (100 ns seit 01.01.1601, lokale Wanduhrzeit)
 | Aussehen des Tray-Symbols | `tray_icon.rs` (Vorschau: `assets/tray-icon.svg`) |
 | Ablauf/Zeitpunkte | `app/gong.rs` |
 | neue Einstellung in der settings.ini | `settings.rs` (+ Test) |
+| Format der Online-Liste | `schedule.rs` (`Timetable::parse`) und im Web `web/src/timetable.ts` (Baukasten), beide mit Tests |
 | eine weitere Windows-Funktion | Hülle in `win/` schreiben, Feature in `Cargo.toml` ergänzen |
 
 ## Testen

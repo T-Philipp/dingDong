@@ -25,11 +25,18 @@ function Shot($name) {
   $bmp.Save("$Out\$name.png", [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose()
 }
 
-# Termin in 150 s, Wochentag wie in der echten JSON ("Mo".."So")
+# Gong in 150 s, also Beginn 2 Minuten danach. Wochentag wie in der echten JSON ("Mo".."So").
+# Dazu ein Termin 40 s früher, der per Ausnahme ausfällt: Kommt die Vorwarnung zu früh,
+# wurde die Ausnahme nicht beachtet.
 $gong = (Get-Date).AddSeconds(150)
+$start = $gong.AddMinutes(2)
+$skipped = $start.AddSeconds(-40)
 $codes = @('So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa')
-$json = '[{"day":"' + $codes[[int]$gong.DayOfWeek] + '","time":"' + $gong.ToString('HH:mm:ss') + '"}]'
-"Termin: $json" | Add-Content $results
+$day = $codes[[int]$start.DayOfWeek]
+$json = '[{"day":"' + $day + '","start":"' + $start.ToString('HH:mm:ss') + '"},' +
+        '{"day":"' + $day + '","start":"' + $skipped.ToString('HH:mm:ss') + '"},' +
+        '{"date":"' + $skipped.ToString('yyyy-MM-dd') + '","start":"' + $skipped.ToString('HH:mm:ss') + '","skip":true,"note":"Test"}]'
+"Termine: $json" | Add-Content $results
 
 $server = Start-Job -ArgumentList $json -ScriptBlock {
   param($json)
@@ -49,7 +56,7 @@ Start-Sleep 2
 # Einstellungen auf den lokalen Server, 2 Minuten Vorwarnung, leerer Zwischenspeicher
 $data = "$env:APPDATA\dingDong"
 New-Item -ItemType Directory -Force $data | Out-Null
-"url=http://127.0.0.1:8765/zeiten.json`r`nsound=`r`nvorlauf=2`r`n" | Set-Content "$data\settings.ini" -Encoding ascii
+"quelle=online`r`nurl=http://127.0.0.1:8765/zeiten.json`r`ngong_vor_beginn=2`r`nsound=`r`nvorlauf=2`r`n" | Set-Content "$data\settings.ini" -Encoding ascii
 Remove-Item "$data\zeiten.json", "$data\dingdong.log" -ErrorAction SilentlyContinue
 
 Get-Process dingdong -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -57,6 +64,10 @@ $p = Start-Process $Exe -PassThru
 Start-Sleep 8
 Check 'Zeiten vom Server geladen und zwischengespeichert' (Test-Path "$data\zeiten.json")
 Check 'Vor der Vorwarnzeit kein Hinweisfenster' (-not [E]::Visible('dingDongPopup'))
+
+# Ohne Ausnahme käme die Vorwarnung schon 160 s vor dem Gong
+while ((Get-Date) -lt $gong.AddSeconds(-125)) { Start-Sleep 1 }
+Check 'Ausgefallener Termin ignoriert (5 s vor der Vorwarnung noch kein Fenster)' (-not [E]::Visible('dingDongPopup'))
 
 # Vorwarnung beginnt 120 s vor dem Gong, also ~30 s nach dem Start
 while ((Get-Date) -lt $gong.AddSeconds(-112)) { Start-Sleep 1 }

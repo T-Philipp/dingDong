@@ -1,10 +1,17 @@
 //! Was die Klicks im Flyout bewirken. Aussehen und Aufbau: `ui::flyout`.
 
-use super::state::{App, Timer};
+use super::state::{App, Draft, Timer};
 use super::{files, gong, log, now, sync};
 use crate::ui::{self, flyout as view};
-use crate::win::{registry, system, window};
+use crate::win::{clipboard, registry, system, window};
+use dingdong::clock::{DAY, MINUTE, SECOND, Ticks, start_of_day};
+use dingdong::schedule::{Change, Dated, Weekly};
+use dingdong::settings::{MAX_ENTRIES, Source};
+use dingdong::url::{HttpUrl, latest_gist_url};
 use std::path::PathBuf;
+
+/// Schrittweite der Uhrzeit-Felder.
+const TIME_STEP: i64 = 5;
 
 /// Was nach einem Klick noch zu tun ist, wenn der Zustand wieder frei ist.
 /// (Dateien öffnen und Beenden lösen weitere Fenstermeldungen aus.)
@@ -23,13 +30,15 @@ pub fn toggle(app: &mut App) {
     }
 }
 
-fn open(app: &mut App) {
+pub fn open(app: &mut App) {
     files::reload_settings_if_changed(app);
     let flyout = &mut app.flyout;
     flyout.sounds = files::list_sounds(&app.files.audio_dir);
     flyout.autostart = registry::autostart_enabled();
-    flyout.view = view::View::Main;
+    flyout.view = if app.settings.source == Source::Unset { view::View::Welcome } else { view::View::Main };
     flyout.sound_list_open = false;
+    flyout.draft = None;
+    flyout.hint = None;
     flyout.confirm_exit = false;
     flyout.hover = None;
     flyout.visible = true;
@@ -55,12 +64,20 @@ fn relayout(app: &App) {
     window::redraw(app.windows.flyout);
 }
 
-/// Esc: aus der Einrichtung zurück, sonst schließen.
+/// Esc: eine Ansicht zurück, in der Hauptansicht schließen.
 pub fn on_escape(app: &mut App) {
-    if app.flyout.view == view::View::Setup {
-        on_action(app, view::Action::Back);
-    } else {
+    if matches!(app.flyout.view, view::View::Main | view::View::Welcome) {
         close(app);
+    } else {
+        on_action(app, view::Action::Back);
+    }
+}
+
+/// Mausrad über dem Flyout (Position in Pixeln): Zahlenfelder hoch- oder runterzählen.
+pub fn on_wheel(app: &mut App, direction: i32, x: i32, y: i32) {
+    let scale = app.look.scale();
+    if let Some(action) = view::wheel_action_at(app, now(), x as f32 / scale, y as f32 / scale, direction) {
+        on_action(app, action);
     }
 }
 
@@ -87,7 +104,106 @@ fn on_action(app: &mut App, action: view::Action) -> Option<Followup> {
         PlayOrStop => gong::play_or_stop(app),
         ToggleSkip => gong::toggle_skip(app),
         OpenSetup => switch_view(app, view::View::Setup),
-        Back => switch_view(app, view::View::Main),
+        Back => {
+            let previous = match app.flyout.view {
+                view::View::AddChange => view::View::Times,
+                view::View::Times => view::View::Setup,
+                _ => view::View::Main,
+            };
+            switch_view(app, previous);
+        }
+        OpenTimes => switch_view(app, view::View::Times),
+        ChooseSource(source) => choose_source(app, source),
+        SetGongMinutes(minutes) => {
+            app.settings.gong_minutes = minutes;
+            settings_changed(app);
+        }
+        MeetingDay(i, step) => {
+            if let Some(m) = app.settings.meetings.get_mut(i) {
+                m.weekday = (m.weekday as i32 + step).rem_euclid(7) as u8;
+                settings_changed(app);
+            }
+        }
+        MeetingTime(i, step) => {
+            if let Some(m) = app.settings.meetings.get_mut(i) {
+                m.start = step_time_of_day(m.start, step);
+                settings_changed(app);
+            }
+        }
+        RemoveMeeting(i) => {
+            if i < app.settings.meetings.len() {
+                app.settings.meetings.remove(i);
+                settings_changed(app);
+            }
+        }
+        AddMeeting => {
+            let meetings = &mut app.settings.meetings;
+            if meetings.len() < MAX_ENTRIES {
+                // Vorschlag: Do 19:00, weitere zwei Tage nach dem letzten
+                let next = meetings.last().map_or(Weekly { weekday: 3, start: 19 * 3600 }, |m| Weekly { weekday: (m.weekday + 2) % 7, start: m.start });
+                meetings.push(next);
+                settings_changed(app);
+            }
+        }
+        PasteUrl => paste_url(app),
+        OpenBuilder => {
+            close(app);
+            return Some(Followup::Open(PathBuf::from(view::BUILDER_URL)));
+        }
+        RemoveChange(i) => {
+            if i < app.settings.changes.len() {
+                app.settings.changes.remove(i);
+                settings_changed(app);
+            }
+        }
+        NewChange => {
+            let choices = gong::timetable(app).upcoming(gong::gong_offset(app), now(), 6);
+            let new_start = choices.first().map_or(start_of_day(now()) + DAY + 19 * dingdong::clock::HOUR, |c| c.start_at);
+            app.flyout.draft = Some(Draft { choices, chosen: 0, moved: true, new_start, note: 0 });
+            switch_view(app, view::View::AddChange);
+        }
+        ChooseOccurrence(i) => {
+            if let Some(draft) = &mut app.flyout.draft {
+                if let Some(choice) = draft.choices.get(i) {
+                    draft.chosen = i;
+                    draft.new_start = choice.start_at;
+                }
+            }
+        }
+        SetMoved(moved) => {
+            if let Some(draft) = &mut app.flyout.draft {
+                draft.moved = moved;
+            }
+        }
+        DraftDay(step) => {
+            let today = start_of_day(now());
+            if let Some(draft) = &mut app.flyout.draft {
+                let moved = draft.new_start + step as Ticks * DAY;
+                if moved >= today && moved < today + 400 * DAY {
+                    draft.new_start = moved;
+                }
+            }
+        }
+        DraftTime(step) => {
+            if let Some(draft) = &mut app.flyout.draft {
+                let day = start_of_day(draft.new_start);
+                let seconds = ((draft.new_start - day) / SECOND) as u32;
+                draft.new_start = day + step_time_of_day(seconds, step) as Ticks * SECOND;
+            }
+        }
+        SetNote(i) => {
+            if let Some(draft) = &mut app.flyout.draft {
+                draft.note = i.min(view::NOTES.len() - 1);
+            }
+        }
+        SaveChange => {
+            if let Some(change) = app.flyout.draft.take().and_then(|d| draft_to_change(&d)) {
+                log::write(&format!("Ausnahme eingetragen: {}", view::change_label(&change)));
+                app.settings.changes.push(change);
+                settings_changed(app);
+            }
+            switch_view(app, view::View::Times);
+        }
         SetLead(minutes) => {
             app.settings.lead_minutes = minutes;
             files::save_settings(app);
@@ -113,7 +229,10 @@ fn on_action(app: &mut App, action: view::Action) -> Option<Followup> {
             gong::start_rehearsal(app);
             return None;
         }
-        RefreshTimes => sync::fetch_times(app),
+        RefreshTimes => {
+            app.flyout.hint = None;
+            sync::fetch_times(app);
+        }
         OpenSettingsFile => {
             close(app);
             return Some(Followup::Open(app.files.settings.clone()));
@@ -139,10 +258,74 @@ fn on_action(app: &mut App, action: view::Action) -> Option<Followup> {
 }
 
 fn switch_view(app: &mut App, view: view::View) {
+    if view != view::View::AddChange {
+        app.flyout.draft = None;
+    }
+    app.flyout.hint = None;
     app.flyout.view = view;
     app.flyout.sound_list_open = false;
     app.flyout.confirm_exit = false;
     app.flyout.hover = None;
+}
+
+/// Einstellungen speichern und den nächsten Termin neu bestimmen.
+fn settings_changed(app: &mut App) {
+    files::save_settings(app);
+    gong::reschedule(app);
+}
+
+fn choose_source(app: &mut App, source: Source) {
+    let first_time = app.flyout.view == view::View::Welcome;
+    if app.settings.source != source {
+        app.settings.source = source;
+        log::write(match source {
+            Source::Local => "Quelle: hier am PC",
+            _ => "Quelle: Online-Liste",
+        });
+        app.schedule.fetched_at = None;
+        app.schedule.fetch_failed = false;
+        settings_changed(app);
+        sync::fetch_times(app);
+    }
+    if first_time {
+        switch_view(app, view::View::Times);
+    }
+}
+
+/// Adresse der Online-Liste aus der Zwischenablage übernehmen.
+fn paste_url(app: &mut App) {
+    let text = clipboard::read_text(app.windows.flyout).unwrap_or_default();
+    let url = latest_gist_url(text.trim());
+    if HttpUrl::parse(&url).is_none() || url.contains(char::is_whitespace) {
+        app.flyout.hint = Some("Keine Internetadresse in der Zwischenablage".into());
+        return;
+    }
+    app.flyout.hint = None;
+    log::write(&format!("Neue Adresse der Online-Liste: {url}"));
+    app.settings.url = url;
+    app.schedule.online = Default::default();
+    app.schedule.fetched_at = None;
+    app.schedule.fetch_failed = false;
+    settings_changed(app);
+    sync::fetch_times(app);
+}
+
+/// Uhrzeit um `step` × 5 Minuten verstellen, auf 5 Minuten gerundet, über Mitternacht hinweg.
+fn step_time_of_day(seconds: u32, step: i32) -> u32 {
+    let minutes = seconds as i64 / 60;
+    let rounded = minutes - minutes.rem_euclid(TIME_STEP);
+    let target = if step < 0 && rounded != minutes { rounded } else { rounded + step as i64 * TIME_STEP };
+    (target.rem_euclid(24 * 60) * (MINUTE / SECOND)) as u32
+}
+
+fn draft_to_change(draft: &Draft) -> Option<Change> {
+    let chosen = draft.choices.get(draft.chosen)?;
+    let dated = |t: Ticks| Dated { day: start_of_day(t) / DAY, start: ((t - start_of_day(t)) / SECOND) as u32 };
+    Some(Change {
+        skip: Some(dated(chosen.start_at)),
+        add: draft.moved.then(|| dated(draft.new_start)),
+        note: view::NOTES[draft.note].0.to_string(),
+    })
 }
 
 /// Erledigt, was nach dem Klick noch ansteht (außerhalb des Zustandszugriffs).

@@ -7,7 +7,11 @@ process.env.TZ = 'Europe/Berlin'
 export default defineConfig({
   build: {
     target: 'es2022',
-    assetsInlineLimit: 0
+    assetsInlineLimit: 0,
+    rollupOptions: {
+      // Zwei Seiten: Countdown (index) und Zeiten-Baukasten
+      input: ['index.html', 'baukasten.html']
+    }
   },
   test: {
     environment: 'node',

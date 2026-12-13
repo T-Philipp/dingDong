@@ -1,21 +1,37 @@
-//! Flyout beim Klick aufs Tray-Symbol: Hauptansicht und Einrichtung.
+//! Flyout beim Klick aufs Tray-Symbol.
+//!
+//! Ansichten: Hauptansicht für alle, dahinter die Einrichtung mit den Zeiten
+//! und dem Formular für Ausnahmen. Beim ersten Start fragt „Willkommen“, woher
+//! die Zeiten kommen.
 //!
 //! Der Aufbau wird als Liste von Elementen beschrieben (`layout`). Dieselbe Liste
 //! dient zum Zeichnen (`draw`) und zum Erkennen von Klicks (`action_at`).
 
 use super::theme::{FontRole, Palette, glyph};
 use crate::app::files::sound_label;
-use crate::app::state::App;
+use crate::app::gong::timetable;
+use crate::app::state::{App, Draft};
 use crate::win::gfx::{Align, Canvas, Color, Rect};
-use dingdong::clock::{Ticks, format_day_time, format_time, format_until};
+use dingdong::clock::{DAY, Ticks, format_date, format_day_time, format_time, format_until, start_of_day};
+use dingdong::schedule::{Change, Dated, format_seconds};
+use dingdong::settings::{MAX_ENTRIES, Source};
 
 pub const WIDTH: i32 = 320;
 const PAD: i32 = 12;
 
+/// Anlässe zur Auswahl bei Ausnahmen (leer = ohne Anlass).
+pub const NOTES: [(&str, &str); 3] = [("Dienstwoche", "Dienstwoche"), ("Kongress", "Kongress"), ("", "Ohne")];
+
+/// Seite der Zeiten-Baukasten-Webseite (JSON für die Online-Liste zusammenklicken).
+pub const BUILDER_URL: &str = "https://dingdong.tavra.de/baukasten.html";
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum View {
+    Welcome,
     Main,
     Setup,
+    Times,
+    AddChange,
 }
 
 /// Alles, was man im Flyout anklicken kann.
@@ -38,6 +54,40 @@ pub enum Action {
     AskExit,
     ConfirmExit,
     CancelExit,
+    // Zeiten
+    OpenTimes,
+    ChooseSource(Source),
+    SetGongMinutes(u32),
+    /// Termin `i`: Wochentag ±1
+    MeetingDay(usize, i32),
+    /// Termin `i`: Beginn ±5 Minuten
+    MeetingTime(usize, i32),
+    RemoveMeeting(usize),
+    AddMeeting,
+    PasteUrl,
+    OpenBuilder,
+    RemoveChange(usize),
+    NewChange,
+    // Formular „Ausnahme“
+    ChooseOccurrence(usize),
+    SetMoved(bool),
+    DraftDay(i32),
+    DraftTime(i32),
+    SetNote(usize),
+    SaveChange,
+}
+
+impl Action {
+    /// Mausrad über einem Zahlenfeld: dieselbe Aktion in Drehrichtung (+1 = hoch).
+    pub fn wheel(self, direction: i32) -> Option<Action> {
+        match self {
+            Action::MeetingDay(i, _) => Some(Action::MeetingDay(i, direction)),
+            Action::MeetingTime(i, _) => Some(Action::MeetingTime(i, direction)),
+            Action::DraftDay(_) => Some(Action::DraftDay(direction)),
+            Action::DraftTime(_) => Some(Action::DraftTime(direction)),
+            _ => None,
+        }
+    }
 }
 
 /// Farbe nach Bedeutung; die echte Farbe kommt aus der Palette.
@@ -89,6 +139,8 @@ enum Element {
     Text(Rect, String, FontRole, Ink, Align),
     /// Klickfläche; `None` = durchsichtig, nur beim Überfahren hervorgehoben
     Clickable(Rect, Action, Option<Ink>),
+    /// Unsichtbare Fläche, auf der das Mausrad die Aktion auslöst (Zahlenfelder)
+    Wheel(Rect, Action),
     Switch(Rect, bool),
 }
 
@@ -122,6 +174,26 @@ impl Builder {
         self.fill(r, Ink::Border, 0);
         self.y += 7;
     }
+    /// Kopfzeile mit Zurück-Pfeil.
+    fn header(&mut self, title: &str) {
+        let back = Rect::new(PAD, self.y, PAD + 32, self.y + 32);
+        self.clickable(back, Action::Back, None);
+        self.text(back, glyph::BACK, FontRole::Icon, Ink::Text, Align::Center);
+        self.text(Rect::new(PAD + 40, self.y, WIDTH - PAD, self.y + 32), title, FontRole::Title, Ink::Text, Align::Left);
+        self.y += 44;
+    }
+    /// Kleine graue Zwischenüberschrift.
+    fn section(&mut self, label: &str) {
+        let r = self.row(20);
+        self.text(Rect::new(r.left + 4, r.top, r.right, r.bottom), label, FontRole::Small, Ink::Muted, Align::Left);
+        self.y += 24;
+    }
+    /// Graue Zeile, z. B. „Keine Ausnahmen“.
+    fn muted_line(&mut self, text: &str) {
+        let r = self.row(24);
+        self.text(Rect::new(r.left + 4, r.top, r.right, r.bottom), text, FontRole::Body, Ink::Muted, Align::Left);
+        self.y += 28;
+    }
     /// Zwei gleich breite Knöpfe nebeneinander.
     fn button_pair(&mut self, height: i32, left: (&str, &str, Action, Ink, Ink), right: (&str, &str, Action, Ink, Ink)) {
         let half = (WIDTH - 2 * PAD - 8) / 2;
@@ -145,12 +217,45 @@ impl Builder {
         self.text(Rect::new(row.left + 4, row.top, row.right - control_width, row.bottom), label, FontRole::Body, Ink::Text, Align::Left);
         Rect::new(row.right - control_width, row.top + 2, row.right, row.bottom - 2)
     }
+    /// Gleich breite Segmente in `area`; das gewählte ist farbig.
+    fn segments(&mut self, area: Rect, items: &[(&str, Action, bool)]) {
+        let width = (area.right - area.left) / items.len() as i32;
+        for (i, (label, action, selected)) in items.iter().enumerate() {
+            let left = area.left + i as i32 * width;
+            let segment = Rect::new(left + 2, area.top, left + width - 2, area.bottom);
+            self.clickable(segment, *action, Some(if *selected { Ink::Accent } else { Ink::Button }));
+            self.text(segment, *label, FontRole::Body, if *selected { Ink::OnAccent } else { Ink::Text }, Align::Center);
+        }
+    }
+    /// Zahlenfeld mit Knöpfen links und rechts; reagiert auch aufs Mausrad.
+    /// `step(-1)` und `step(1)` liefern die Aktionen der Knöpfe.
+    fn stepper(&mut self, area: Rect, label: &str, icons: (&str, &str), step: impl Fn(i32) -> Action) {
+        let button = 26;
+        let minus = Rect::new(area.left, area.top, area.left + button, area.bottom);
+        let plus = Rect::new(area.right - button, area.top, area.right, area.bottom);
+        self.elements.push(Element::Wheel(area, step(1)));
+        self.fill(Rect::new(minus.right, area.top, plus.left, area.bottom), Ink::Card, 4);
+        self.clickable(minus, step(-1), Some(Ink::Button));
+        self.text(minus, icons.0, FontRole::IconSmall, Ink::Text, Align::Center);
+        self.clickable(plus, step(1), Some(Ink::Button));
+        self.text(plus, icons.1, FontRole::IconSmall, Ink::Text, Align::Center);
+        self.text(Rect::new(minus.right, area.top, plus.left, area.bottom), label, FontRole::Body, Ink::Text, Align::Center);
+    }
     /// Zeile mit Symbol, die als Ganzes anklickbar ist (Einrichtungsliste).
     fn link(&mut self, icon: &str, label: &str, action: Action) {
         let row = self.row(32);
         self.clickable(row, action, None);
         self.icon_label(Rect::new(row.left + 6, row.top, row.right - 6, row.bottom), icon, label, Ink::Text);
         self.y += 32;
+    }
+    /// Großer Auswahlknopf mit Symbol, Titel und Erklärung (Willkommen).
+    fn choice(&mut self, icon: &str, title: &str, detail: &str, action: Action) {
+        let card = self.row(64);
+        self.clickable(card, action, Some(Ink::Card));
+        self.text(Rect::new(card.left + 10, card.top, card.left + 42, card.bottom), icon, FontRole::IconLarge, Ink::Accent, Align::Center);
+        self.text(Rect::new(card.left + 52, card.top + 10, card.right - 10, card.top + 32), title, FontRole::Title, Ink::Text, Align::Left);
+        self.text(Rect::new(card.left + 52, card.top + 32, card.right - 10, card.bottom - 6), detail, FontRole::Small, Ink::Muted, Align::Wrap);
+        self.y += 72;
     }
 }
 
@@ -163,10 +268,30 @@ pub struct Layout {
 pub fn layout(app: &App, now: Ticks) -> Layout {
     let mut b = Builder { elements: Vec::new(), y: PAD };
     match app.flyout.view {
+        View::Welcome => welcome_view(&mut b),
         View::Main => main_view(app, now, &mut b),
         View::Setup => setup_view(app, &mut b),
+        View::Times => times_view(app, now, &mut b),
+        View::AddChange => match &app.flyout.draft {
+            Some(draft) => change_view(draft, &mut b),
+            None => times_view(app, now, &mut b),
+        },
     }
     Layout { height: b.y + PAD, elements: b.elements }
+}
+
+/// Erster Start: Woher kommen die Zeiten?
+fn welcome_view(b: &mut Builder) {
+    let r = b.row(32);
+    b.text(Rect::new(r.left + 4, r.top, r.left + 28, r.bottom), glyph::BELL, FontRole::Icon, Ink::Accent, Align::Center);
+    b.text(Rect::new(r.left + 34, r.top, r.right, r.bottom), "Willkommen bei dingDong", FontRole::Title, Ink::Text, Align::Left);
+    b.y += 36;
+    let r = b.row(40);
+    b.text(Rect::new(r.left + 4, r.top, r.right - 4, r.bottom), "Woher sollen die Zeiten eurer Zusammenkünfte kommen?", FontRole::Body, Ink::Muted, Align::Wrap);
+    b.y += 48;
+    b.choice(glyph::EDIT, "Hier am PC eintragen", "Am einfachsten. Ändern geht dann nur an diesem PC.", Action::ChooseSource(Source::Local));
+    b.choice(glyph::GLOBE, "Online-Liste verwenden", "Zeiten von zu Hause ändern, z. B. mit einem GitHub-Gist.", Action::ChooseSource(Source::Online));
+    b.y -= 8;
 }
 
 /// Hauptansicht für alle: nächster Gong, Abspielen, Aussetzen, Status.
@@ -178,27 +303,30 @@ fn main_view(app: &App, now: Ticks, b: &mut Builder) {
     b.text(Rect::new(card.left + 14, card.top + 10, card.left + 30, card.top + 28), glyph::BELL, FontRole::IconSmall, Ink::Muted, Align::Center);
     b.text(Rect::new(card.left + 34, card.top + 10, card.right - 14, card.top + 28), "Nächster Gong", FontRole::Small, Ink::Muted, Align::Left);
     let schedule = &app.schedule;
-    let (headline, details) = match schedule.next_gong {
-        Some(t) => {
-            let lead = match app.settings.lead_minutes {
-                0 => "ohne Vorwarnung".to_string(),
-                n => format!("{n} Min Vorwarnung"),
-            };
-            (format_day_time(t), format!("{} · {lead}", format_until(t - now)))
-        }
-        None if schedule.slots.is_empty() => ("Keine Zeiten".into(), "Bitte Internetverbindung prüfen".into()),
-        None => ("–".into(), String::new()),
+    let table = timetable(app);
+    let (headline, details) = match &schedule.next {
+        Some(next) => (format_day_time(next.gong_at), format!("{} · Beginn {}", format_until(next.gong_at - now), format_time(next.start_at))),
+        None => match app.settings.source {
+            Source::Unset => ("Nicht eingerichtet".into(), "Zeiten über das Zahnrad festlegen".into()),
+            Source::Local => ("Keine Termine".into(), "Termine über das Zahnrad eintragen".into()),
+            Source::Online if table.is_empty() => ("Keine Zeiten".into(), "Bitte Internetverbindung prüfen".into()),
+            Source::Online => ("–".into(), String::new()),
+        },
     };
     b.text(inner(28, 66), headline, FontRole::Headline, Ink::Text, Align::Left);
     b.text(inner(66, 84), details, FontRole::Small, Ink::Muted, Align::Left);
+    let note = schedule.next.as_ref().and_then(|n| n.note.as_deref());
     if let Some(skip) = &schedule.skipped {
         b.text(inner(92, 112), format!("{} ausgesetzt", format_day_time(skip.gong_at)), FontRole::Small, Ink::Warning, Align::Left);
+    } else if let Some(note) = note {
+        b.text(Rect::new(card.left + 14, card.top + 92, card.left + 30, card.top + 112), glyph::CALENDAR, FontRole::IconSmall, Ink::Accent, Align::Center);
+        b.text(Rect::new(card.left + 36, card.top + 92, card.right - 14, card.top + 112), format!("Geänderter Termin · {note}"), FontRole::Small, Ink::Accent, Align::Left);
     } else {
-        for (i, slot) in schedule.slots.iter().take(4).enumerate() {
-            let left = card.left + 14 + i as i32 * 76;
-            let chip = Rect::new(left, card.top + 92, left + 70, card.top + 112);
+        for (i, meeting) in table.weekly.iter().take(3).enumerate() {
+            let left = card.left + 14 + i as i32 * 88;
+            let chip = Rect::new(left, card.top + 92, left + 82, card.top + 112);
             b.fill(chip, Ink::Button, 10);
-            b.text(chip, slot.label(), FontRole::Small, Ink::Text, Align::Center);
+            b.text(chip, meeting.label(), FontRole::Small, Ink::Text, Align::Center);
         }
     }
     b.y = card.bottom + 10;
@@ -216,12 +344,15 @@ fn main_view(app: &App, now: Ticks, b: &mut Builder) {
 
     // Status links, Zahnrad rechts
     let row = b.row(32);
-    let (icon, status, ink) = if schedule.slots.is_empty() {
-        (glyph::WARNING, "Keine Zeiten geladen".to_string(), Ink::Danger)
-    } else if let Some(fetched) = schedule.fetched_at {
-        (glyph::CHECK, format!("Zeiten aktuell ({})", format_time(fetched)), Ink::Success)
-    } else {
-        (glyph::WARNING, "Offline · gespeicherte Zeiten".to_string(), Ink::Warning)
+    let (icon, status, ink) = match app.settings.source {
+        Source::Unset => (glyph::WARNING, "Noch nicht eingerichtet".to_string(), Ink::Warning),
+        Source::Local if table.is_empty() => (glyph::WARNING, "Keine Termine eingetragen".to_string(), Ink::Warning),
+        Source::Local => (glyph::CHECK, "Zeiten am PC eingetragen".to_string(), Ink::Success),
+        Source::Online if table.is_empty() => (glyph::WARNING, "Keine Zeiten geladen".to_string(), Ink::Danger),
+        Source::Online => match schedule.fetched_at {
+            Some(fetched) if !schedule.fetch_failed => (glyph::CHECK, format!("Online-Liste aktuell ({})", format_time(fetched)), Ink::Success),
+            _ => (glyph::WARNING, "Offline · gespeicherte Zeiten".to_string(), Ink::Warning),
+        },
     };
     b.text(Rect::new(row.left + 4, row.top, row.left + 20, row.bottom), icon, FontRole::IconSmall, ink, Align::Center);
     b.text(Rect::new(row.left + 26, row.top, row.right - 40, row.bottom), status, FontRole::Small, Ink::Muted, Align::Left);
@@ -233,22 +364,25 @@ fn main_view(app: &App, now: Ticks, b: &mut Builder) {
 
 /// Einrichtung hinter dem Zahnrad: nur einmalig für den Einrichter wichtig.
 fn setup_view(app: &App, b: &mut Builder) {
-    // Kopfzeile mit Zurück-Pfeil
-    let back = Rect::new(PAD, b.y, PAD + 32, b.y + 32);
-    b.clickable(back, Action::Back, None);
-    b.text(back, glyph::BACK, FontRole::Icon, Ink::Text, Align::Center);
-    b.text(Rect::new(PAD + 40, b.y, WIDTH - PAD, b.y + 32), "Einrichtung", FontRole::Title, Ink::Text, Align::Left);
-    b.y += 44;
+    b.header("Einrichtung");
+
+    // Zeiten: eigene Ansicht
+    let row = b.row(32);
+    b.clickable(row, Action::OpenTimes, None);
+    b.icon_label(Rect::new(row.left + 6, row.top, row.right - 90, row.bottom), glyph::CALENDAR, "Zeiten und Ausnahmen", Ink::Text);
+    let source = match app.settings.source {
+        Source::Unset => "offen",
+        Source::Local => "hier am PC",
+        Source::Online => "online",
+    };
+    b.text(Rect::new(row.right - 100, row.top, row.right - 30, row.bottom), source, FontRole::Small, Ink::Muted, Align::Left);
+    b.text(Rect::new(row.right - 28, row.top, row.right - 4, row.bottom), glyph::CHEVRON_RIGHT, FontRole::IconSmall, Ink::Muted, Align::Center);
+    b.y += 40;
 
     // Vorwarnung: drei Segmente
     let control = b.setting_row("Vorwarnung", 168);
-    for (i, (minutes, label)) in [(1, "1 Min"), (2, "2 Min"), (0, "Aus")].into_iter().enumerate() {
-        let left = control.left + i as i32 * 56;
-        let segment = Rect::new(left + 2, control.top, left + 54, control.bottom);
-        let selected = app.settings.lead_minutes == minutes;
-        b.clickable(segment, Action::SetLead(minutes), Some(if selected { Ink::Accent } else { Ink::Button }));
-        b.text(segment, label, FontRole::Body, if selected { Ink::OnAccent } else { Ink::Text }, Align::Center);
-    }
+    let lead = app.settings.lead_minutes;
+    b.segments(control, &[("1 Min", Action::SetLead(1), lead == 1), ("2 Min", Action::SetLead(2), lead == 2), ("Aus", Action::SetLead(0), lead == 0)]);
     b.y += 40;
 
     // Sound: Auswahlfeld, klappt eine Liste auf
@@ -271,7 +405,6 @@ fn setup_view(app: &App, b: &mut Builder) {
 
     b.separator();
     b.link(glyph::EYE, "Probelauf starten (ohne Gong)", Action::StartRehearsal);
-    b.link(glyph::REFRESH, "Zeiten jetzt aktualisieren", Action::RefreshTimes);
     b.link(glyph::FILE, "settings.ini öffnen", Action::OpenSettingsFile);
     b.link(glyph::FOLDER, "Sound-Ordner öffnen", Action::OpenSoundFolder);
     b.link(glyph::LOG, "Log öffnen", Action::OpenLog);
@@ -320,10 +453,205 @@ fn sound_list(app: &App, b: &mut Builder) {
     b.y += 12;
 }
 
+/// Zeiten: Quelle, wöchentliche Termine bzw. Online-Adresse, Gong-Vorlauf, Ausnahmen.
+fn times_view(app: &App, now: Ticks, b: &mut Builder) {
+    b.header("Zeiten");
+    let s = &app.settings;
+
+    let control = b.setting_row("Quelle", 168);
+    b.segments(
+        control,
+        &[
+            ("Hier am PC", Action::ChooseSource(Source::Local), s.source == Source::Local),
+            ("Online", Action::ChooseSource(Source::Online), s.source == Source::Online),
+        ],
+    );
+    b.y += 40;
+    let control = b.setting_row("Gong vor Beginn", 168);
+    let g = s.gong_minutes;
+    b.segments(
+        control,
+        &[("1 Min", Action::SetGongMinutes(1), g == 1), ("2 Min", Action::SetGongMinutes(2), g == 2), ("3 Min", Action::SetGongMinutes(3), g == 3)],
+    );
+    b.y += 42;
+    b.separator();
+
+    match s.source {
+        Source::Local | Source::Unset => meetings_section(app, b),
+        Source::Online => online_section(app, b),
+    }
+    b.y += 4;
+    b.separator();
+    changes_section(app, now, b);
+}
+
+/// Wöchentliche Termine mit Zahlenfeldern für Tag und Beginn.
+fn meetings_section(app: &App, b: &mut Builder) {
+    b.section("Jede Woche (Beginn der Zusammenkunft)");
+    let offset = app.settings.gong_minutes * 60;
+    for (i, meeting) in app.settings.meetings.iter().enumerate() {
+        let r = b.row(30);
+        let day = Rect::new(r.left, r.top, r.left + 84, r.bottom);
+        b.stepper(day, dingdong::settings::weekday_label(meeting.weekday), (glyph::CHEVRON_LEFT, glyph::CHEVRON_RIGHT), |d| Action::MeetingDay(i, d));
+        let time = Rect::new(day.right + 8, r.top, day.right + 112, r.bottom);
+        b.stepper(time, &format_seconds(meeting.start), (glyph::REMOVE, glyph::ADD), |d| Action::MeetingTime(i, d));
+        let gong = format!("Gong {}", format_seconds((meeting.start + 86_400 - offset) % 86_400));
+        b.text(Rect::new(time.right + 8, r.top, r.right - 32, r.bottom), gong, FontRole::Small, Ink::Muted, Align::Left);
+        let delete = Rect::new(r.right - 30, r.top, r.right, r.bottom);
+        b.clickable(delete, Action::RemoveMeeting(i), None);
+        b.text(delete, glyph::DELETE, FontRole::IconSmall, Ink::Muted, Align::Center);
+        b.y += 36;
+    }
+    if app.settings.meetings.is_empty() {
+        b.muted_line("Noch keine Termine");
+    }
+    if app.settings.meetings.len() < MAX_ENTRIES {
+        b.link(glyph::ADD, "Termin hinzufügen", Action::AddMeeting);
+    }
+}
+
+/// Adresse der Online-Liste und ihr Stand.
+fn online_section(app: &App, b: &mut Builder) {
+    b.section("Adresse der Online-Liste");
+    let card = b.row(32);
+    b.fill(card, Ink::Card, 4);
+    let url = &app.settings.url;
+    let (text, ink) = if url.is_empty() { ("Noch keine Adresse eingefügt", Ink::Muted) } else { (url.as_str(), Ink::Text) };
+    b.text(Rect::new(card.left + 10, card.top, card.right - 10, card.bottom), text, FontRole::Small, ink, Align::Left);
+    b.y += 38;
+
+    let schedule = &app.schedule;
+    let (icon, status, ink) = if let Some(hint) = &app.flyout.hint {
+        (glyph::WARNING, hint.clone(), Ink::Warning)
+    } else if url.is_empty() {
+        (glyph::WARNING, "Adresse kopieren und hier einfügen".to_string(), Ink::Muted)
+    } else if schedule.fetch_failed || schedule.fetched_at.is_none() {
+        let what = if schedule.online.is_empty() { "Noch nicht geladen" } else { "Nicht erreichbar · gespeicherte Zeiten" };
+        (glyph::WARNING, what.to_string(), Ink::Warning)
+    } else {
+        let count = schedule.online.weekly.len();
+        let fetched = schedule.fetched_at.map(format_time).unwrap_or_default();
+        (glyph::CHECK, format!("Geladen {fetched} · {count} Termine pro Woche"), Ink::Success)
+    };
+    let row = b.row(24);
+    b.text(Rect::new(row.left + 4, row.top, row.left + 20, row.bottom), icon, FontRole::IconSmall, ink, Align::Center);
+    b.text(Rect::new(row.left + 26, row.top, row.right, row.bottom), status, FontRole::Small, Ink::Muted, Align::Left);
+    b.y += 28;
+    b.link(glyph::PASTE, "Adresse aus Zwischenablage einfügen", Action::PasteUrl);
+    if !url.is_empty() {
+        b.link(glyph::REFRESH, "Jetzt neu laden", Action::RefreshTimes);
+    }
+    b.link(glyph::GLOBE, "Zeiten-Baukasten öffnen", Action::OpenBuilder);
+}
+
+/// Ausnahmen vom PC (löschbar) und aus der Online-Liste (nur Anzeige).
+fn changes_section(app: &App, now: Ticks, b: &mut Builder) {
+    b.section("Ausnahmen");
+    let today = start_of_day(now) / DAY;
+    let online: &[Change] = if app.settings.source == Source::Online { &app.schedule.online.changes } else { &[] };
+    let local = app.settings.changes.iter().enumerate().map(|(i, c)| (c, Some(i)));
+    let remote = online.iter().filter(|c| c.last_day() >= today).map(|c| (c, None));
+    let mut any = false;
+    for (change, index) in local.chain(remote).take(8) {
+        any = true;
+        let r = b.row(40);
+        b.text(Rect::new(r.left + 4, r.top, r.right - 34, r.top + 22), change_label(change), FontRole::Body, Ink::Text, Align::Left);
+        let detail = match (change.note.is_empty(), index) {
+            (true, Some(_)) => "am PC eingetragen".to_string(),
+            (true, None) => "aus der Online-Liste".to_string(),
+            (false, Some(_)) => change.note.clone(),
+            (false, None) => format!("{} · aus der Online-Liste", change.note),
+        };
+        b.text(Rect::new(r.left + 4, r.top + 20, r.right - 34, r.bottom), detail, FontRole::Small, Ink::Muted, Align::Left);
+        if let Some(i) = index {
+            let delete = Rect::new(r.right - 30, r.top + 5, r.right, r.bottom - 5);
+            b.clickable(delete, Action::RemoveChange(i), None);
+            b.text(delete, glyph::DELETE, FontRole::IconSmall, Ink::Muted, Align::Center);
+        }
+        b.y += 44;
+    }
+    if !any {
+        b.muted_line("Keine Ausnahmen");
+    }
+    if app.settings.changes.len() < MAX_ENTRIES {
+        b.link(glyph::ADD, "Ausnahme hinzufügen", Action::NewChange);
+    }
+}
+
+/// „Sa 24.04. 16:00 → Di 20.04. 19:00“, „So 28.12. 10:00 fällt aus“, „Zusätzlich Di 20.04. 19:00“.
+pub fn change_label(c: &Change) -> String {
+    let label = |d: &Dated| format!("{} {}", format_date(d.day * DAY), format_seconds(d.start));
+    match (&c.skip, &c.add) {
+        (Some(s), Some(a)) => format!("{} → {}", label(s), label(a)),
+        (Some(s), None) => format!("{} fällt aus", label(s)),
+        (None, Some(a)) => format!("Zusätzlich {}", label(a)),
+        (None, None) => String::new(),
+    }
+}
+
+/// Formular „Ausnahme hinzufügen“.
+fn change_view(draft: &Draft, b: &mut Builder) {
+    b.header("Ausnahme");
+    b.section("Welcher Termin ist betroffen?");
+    if draft.choices.is_empty() {
+        b.muted_line("Keine kommenden Termine");
+    }
+    let list_top = b.y;
+    for (i, choice) in draft.choices.iter().enumerate() {
+        let row = b.row(28);
+        b.clickable(row, Action::ChooseOccurrence(i), None);
+        if i == draft.chosen {
+            b.text(Rect::new(row.left + 4, row.top, row.left + 24, row.bottom), glyph::CHECK, FontRole::IconSmall, Ink::Accent, Align::Center);
+        }
+        let label = format!("{} {}", format_date(choice.start_at), format_time(choice.start_at));
+        b.text(Rect::new(row.left + 30, row.top, row.right - 100, row.bottom), label, FontRole::Body, Ink::Text, Align::Left);
+        if let Some(note) = &choice.note {
+            b.text(Rect::new(row.right - 110, row.top, row.right - 6, row.bottom), note.as_str(), FontRole::Small, Ink::Muted, Align::Left);
+        }
+        b.y += 28;
+    }
+    if !draft.choices.is_empty() {
+        let list = Rect::new(PAD, list_top - 2, WIDTH - PAD, b.y + 2);
+        b.elements.insert(0, Element::Fill(list, Ink::Card, 6));
+    }
+    b.y += 12;
+
+    let row = b.row(32);
+    b.segments(row, &[("Verschieben", Action::SetMoved(true), draft.moved), ("Fällt aus", Action::SetMoved(false), !draft.moved)]);
+    b.y += 42;
+    if draft.moved {
+        let control = b.setting_row("Neuer Tag", 150);
+        b.stepper(control, &format_date(draft.new_start), (glyph::CHEVRON_LEFT, glyph::CHEVRON_RIGHT), Action::DraftDay);
+        b.y += 38;
+        let control = b.setting_row("Beginn", 150);
+        b.stepper(control, &format_time(draft.new_start), (glyph::REMOVE, glyph::ADD), Action::DraftTime);
+        b.y += 40;
+    }
+
+    let control = b.setting_row("Anlass", 220);
+    let notes: Vec<(&str, Action, bool)> = NOTES.iter().enumerate().map(|(i, (_, label))| (*label, Action::SetNote(i), draft.note == i)).collect();
+    b.segments(control, &notes);
+    b.y += 44;
+
+    b.button_pair(
+        34,
+        ("", "Speichern", Action::SaveChange, Ink::Accent, Ink::OnAccent),
+        ("", "Abbrechen", Action::Back, Ink::Button, Ink::Text),
+    );
+}
+
 /// Welche Aktion liegt an der Stelle (in DIP)? Spätere Elemente liegen oben.
 pub fn action_at(app: &App, now: Ticks, x: f32, y: f32) -> Option<Action> {
     layout(app, now).elements.iter().rev().find_map(|e| match e {
         Element::Clickable(r, action, _) if r.contains(x, y) => Some(*action),
+        _ => None,
+    })
+}
+
+/// Aktion fürs Mausrad an der Stelle (Zahlenfelder), in Drehrichtung.
+pub fn wheel_action_at(app: &App, now: Ticks, x: f32, y: f32, direction: i32) -> Option<Action> {
+    layout(app, now).elements.iter().rev().find_map(|e| match e {
+        Element::Wheel(r, action) if r.contains(x, y) => action.wheel(direction),
         _ => None,
     })
 }
@@ -342,6 +670,7 @@ pub fn draw(app: &App, canvas: &Canvas, now: Ticks) {
                     canvas.fill(r, base.color(p), 5);
                 }
             }
+            Element::Wheel(..) => {}
             Element::Switch(r, on) => {
                 let (track, knob_color, knob_x) = if on {
                     (p.accent, p.on_accent, r.right as f32 - 10.0)

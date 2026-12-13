@@ -8,16 +8,20 @@ use super::{MSG_CLOCK_CHECKED, MSG_TIMES_FETCHED, gong, log, now};
 use crate::win::window::SendableWindow;
 use crate::win::{HWND, http};
 use dingdong::clock::SECOND;
-use dingdong::schedule::parse_times;
+use dingdong::schedule::Timetable;
+use dingdong::settings::Source;
 
 /// Lädt die Zeiten neu und speichert sie bei Erfolg im Zwischenspeicher.
 pub fn fetch_times(app: &App) {
+    if app.settings.source != Source::Online || app.settings.url.is_empty() {
+        return; // Zeiten stehen am PC, nichts zu laden
+    }
     let url = app.settings.url.clone();
     let cache = app.files.times_cache.clone();
     let main = SendableWindow(app.windows.main);
     std::thread::spawn(move || {
         let ok = match http::get(&url) {
-            Ok(json) if !parse_times(&json).is_empty() => std::fs::write(&cache, json).is_ok(),
+            Ok(json) if !Timetable::parse(&json).is_empty() => std::fs::write(&cache, json).is_ok(),
             Ok(_) => {
                 log::write(&format!("{url}: keine gültigen Zeiten enthalten"));
                 false
@@ -33,9 +37,10 @@ pub fn fetch_times(app: &App) {
 
 pub fn on_times_fetched(app: &mut App, ok: bool) {
     if ok {
-        app.schedule.slots = super::files::read_cached_times(&app.files);
+        app.schedule.online = super::files::read_cached_times(&app.files);
         app.schedule.fetched_at = Some(now());
     }
+    app.schedule.fetch_failed = !ok;
     gong::reschedule(app);
 }
 

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#121212" />
+    <title>dingDong · Zeiten-Baukasten</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/baukasten.ts"></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="intro">
+        <p class="eyebrow">dingDong · Windows-Client</p>
+        <h1>Zeiten-Baukasten</h1>
+        <p>
+          Hier stellst du die Zeiten eurer Zusammenkünfte zusammen. Heraus kommt
+          eine kleine Liste, die dingDong am Saal-PC regelmäßig abholt. So
+          änderst du Zeiten und Ausnahmen von zu Hause aus, ohne in den Saal zu
+          müssen.
+        </p>
+        <p class="muted">
+          Diese Seite speichert nichts auf einem Server. Dein Entwurf bleibt nur
+          in diesem Browser.
+        </p>
+      </header>
+
+      <section class="card">
+        <h2>Vorhandene Liste laden <span class="muted">(optional)</span></h2>
+        <form id="load" class="row">
+          <input
+            id="load-url"
+            type="url"
+            inputmode="url"
+            placeholder="https://gist.github.com/…"
+            aria-label="Adresse der Liste"
+          />
+          <button type="submit">Laden</button>
+        </form>
+        <p id="load-status" class="status" role="status"></p>
+      </section>
+
+      <section class="card">
+        <h2>Jede Woche</h2>
+        <p class="muted">
+          Beginn der Zusammenkunft. Den Gong spielt dingDong ein paar Minuten
+          vorher (einstellbar am PC, Standard 2 Minuten).
+        </p>
+        <div id="weekly" class="list"></div>
+        <button type="button" class="add" id="add-weekly">+ Termin</button>
+      </section>
+
+      <section class="card">
+        <h2>Ausnahmen</h2>
+        <p class="muted">
+          Zum Beispiel Dienstwoche oder Kongress. Vergangene Ausnahmen stören
+          nicht, du kannst sie aber entfernen.
+        </p>
+        <div id="changes" class="list"></div>
+        <div class="row">
+          <button type="button" class="add" id="add-change">+ Ausnahme</button>
+          <button type="button" class="quiet" id="drop-past" hidden>
+            Vergangene entfernen
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Ergebnis</h2>
+        <pre id="json" class="json"></pre>
+        <div class="row">
+          <button type="button" id="copy">Kopieren</button>
+          <button type="button" class="quiet" id="download">
+            Als Datei speichern
+          </button>
+          <span id="copy-status" class="status" role="status"></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>So kommt die Liste an den Saal-PC</h2>
+        <ol class="steps">
+          <li>
+            Bei
+            <a href="https://gist.github.com/" rel="noopener"
+              >gist.github.com</a
+            >
+            anmelden (ein kostenloses GitHub-Konto genügt).
+          </li>
+          <li>
+            Als Dateiname <code>zeiten.json</code> eintragen, das Ergebnis von
+            oben einfügen und <b>Create secret gist</b> klicken.
+          </li>
+          <li>Die Adresse der Gist-Seite aus der Adresszeile kopieren.</li>
+          <li>
+            Am Saal-PC in dingDong: Zahnrad › <b>Zeiten und Ausnahmen</b> ›
+            <b>Online</b> › <b>Adresse aus Zwischenablage einfügen</b>. Das ist
+            nur einmal nötig.
+          </li>
+        </ol>
+        <p class="muted">
+          Später ändern: Liste hier laden, anpassen, kopieren, im Gist auf
+          <b>Edit</b> gehen, den Inhalt ersetzen und speichern. Der Saal-PC holt
+          die neue Fassung beim Start, alle 6 Stunden und über „Jetzt neu
+          laden“. GitHub braucht dafür manchmal ein paar Minuten.
+        </p>
+        <p class="muted">
+          Ein „secret gist“ taucht in keiner Suche auf, ist aber für jeden mit
+          dem Link lesbar. Für Zusammenkunftszeiten ist das unbedenklich.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

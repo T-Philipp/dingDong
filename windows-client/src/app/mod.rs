@@ -54,8 +54,11 @@ pub fn run() {
     let files = state::Files::locate();
     log::init(&files.log);
     let first_run = !files.settings.exists();
+    if first_run {
+        let _ = std::fs::write(&files.settings, dingdong::settings::Settings::default().to_ini());
+    }
     let (settings, settings_read_at) = files::load_settings(&files);
-    let slots = files::read_cached_times(&files);
+    let online = files::read_cached_times(&files);
 
     events::register_classes();
     let windows = Windows {
@@ -76,20 +79,11 @@ pub fn run() {
         files,
         settings,
         settings_read_at,
-        schedule: Schedule { slots, fetched_at: None, next_gong: None, handled_until: 0, skipped: None },
+        schedule: Schedule::new(online),
         phase: Phase::Idle,
         player: Default::default(),
         popup: PopupState { size: None, hover: None, animating: false },
-        flyout: FlyoutState {
-            visible: false,
-            hidden_at_ms: 0,
-            view: crate::ui::flyout::View::Main,
-            hover: None,
-            sound_list_open: false,
-            confirm_exit: false,
-            autostart: false,
-            sounds: Vec::new(),
-        },
+        flyout: FlyoutState::new(),
         look,
     });
 
@@ -104,6 +98,9 @@ pub fn run() {
         gong::reschedule(app);
         sync::fetch_times(app);
         sync::check_clock(app.windows.main);
+        if app.settings.source == dingdong::settings::Source::Unset {
+            flyout::open(app); // erster Start: fragen, woher die Zeiten kommen
+        }
         if args.iter().any(|arg| arg == "--test") {
             gong::start_rehearsal(app); // Probelauf direkt beim Start, z. B. zum Vorführen
         }
